@@ -83,6 +83,18 @@
 
 pub use num_bigint;
 
+/// Joins string pieces (`&str`, `String`, `Cow<str>`, ...) into one `String`
+/// allocated at its exact length: `cat!(tens, "-", ones)`.
+///
+/// This is the hot path of every conversion, so it replaces `format!`, whose
+/// formatting machinery and repeated buffer growth cost more than the
+/// conversion itself. Defined before the modules so all of them see it.
+macro_rules! cat {
+    ($($part:expr),+ $(,)?) => {
+        [$(::core::convert::AsRef::<str>::as_ref(&$part)),+].concat()
+    };
+}
+
 pub mod currency;
 mod error;
 mod lang;
@@ -90,6 +102,7 @@ pub mod language;
 mod max;
 mod number;
 pub mod options;
+mod text;
 
 pub use currency::Currency;
 pub use error::{Error, Result};

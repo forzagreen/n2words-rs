@@ -103,7 +103,7 @@ fn build_segment(n: u32) -> (String, bool) {
     // Hundreds: "en hundre", "to hundre"
     if hundreds > 0 {
         has_hundred = true;
-        parts.push(format!("{} {HUNDRED}", ONES[hundreds]));
+        parts.push(cat!(ONES[hundreds], " ", HUNDRED));
     }
 
     // Tens and ones
@@ -122,7 +122,7 @@ fn build_segment(n: u32) -> (String, bool) {
         parts.push(TENS[tens].to_string());
     } else {
         // Hyphenated: "tjue-en"
-        parts.push(format!("{}-{}", TENS[tens], ONES[ones]));
+        parts.push(cat!(TENS[tens], "-", ONES[ones]));
     }
 
     // Combine with " og " between hundreds and remainder
@@ -205,14 +205,14 @@ fn build_large_number_words(n: &BigUint) -> String {
         } else if scale_index == 1 {
             // Thousands
             Part {
-                word: format!("{segment_word} {THOUSAND}"),
+                word: cat!(segment_word, " ", THOUSAND),
                 has_hundred: false,
                 kind: PartKind::Thousand,
             }
         } else {
             // Millions+
             Part {
-                word: format!("{segment_word} {}", SCALES[scale_index - 2]),
+                word: cat!(segment_word, " ", SCALES[scale_index - 2]),
                 has_hundred: false,
                 kind: PartKind::Million,
             }
@@ -225,7 +225,7 @@ fn build_large_number_words(n: &BigUint) -> String {
 
 /// Joins parts with Norwegian spacing and comma rules.
 fn join_norwegian_parts(parts: &[Part]) -> String {
-    let mut result = String::new();
+    let mut result = crate::text::words();
 
     for (i, part) in parts.iter().enumerate() {
         result.push_str(&part.word);
@@ -300,12 +300,12 @@ pub fn to_cardinal<'a>(value: impl Into<Number<'a>>) -> Result<String> {
     // the scale builder, so both must clear the ceiling.
     CARDINAL_MAX.check(&number.integer, number.fraction.as_deref())?;
 
-    let mut result = String::new();
+    // The words become the result; a sign, when present, is put in front.
+    let mut result = integer_to_words(&number.integer);
     if number.negative {
-        result.push_str(NEGATIVE);
-        result.push(' ');
+        result.insert(0, ' ');
+        result.insert_str(0, NEGATIVE);
     }
-    result.push_str(&integer_to_words(&number.integer));
     if let Some(fraction) = &number.fraction {
         result.push(' ');
         result.push_str(DECIMAL_SEP);
@@ -430,7 +430,7 @@ pub fn to_currency_with<'a>(
     CURRENCY_MAX.check(&money.major, None)?;
     assert_minor_unit(money.minor, options.currency)?;
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     if money.negative {
         result.push_str(NEGATIVE);
         result.push(' ');

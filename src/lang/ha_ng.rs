@@ -103,7 +103,7 @@ fn build_segment(n: u32) -> String {
             parts.push(HUNDRED.to_string());
         } else {
             // Reversed: multiplier + hundred word
-            parts.push(format!("{} {HUNDRED}", ONES[hundreds_digit]));
+            parts.push(cat!(ONES[hundreds_digit], " ", HUNDRED));
         }
     }
 
@@ -115,7 +115,7 @@ fn build_segment(n: u32) -> String {
     } else if tens_ones < 10 {
         // Single digit, with the "da" connector if after hundreds
         if hundreds_digit > 0 {
-            parts.push(format!("da {}", ONES[ones]));
+            parts.push(cat!("da ", ONES[ones]));
         } else {
             parts.push(ONES[ones].to_string());
         }
@@ -127,7 +127,7 @@ fn build_segment(n: u32) -> String {
         parts.push(TENS[tens_digit].to_string());
     } else {
         // Tens + ones with the "da" connector
-        parts.push(format!("{} da {}", TENS[tens_digit], ONES[ones]));
+        parts.push(cat!(TENS[tens_digit], " da ", ONES[ones]));
     }
 
     parts.join(" ")
@@ -186,7 +186,7 @@ fn build_large_number_words(n: &BigUint) -> String {
     }
 
     // Join with the correct separators.
-    let mut result = String::new();
+    let mut result = crate::text::words();
     for (i, &part) in filtered.iter().enumerate() {
         let prev_part = if i > 0 { Some(filtered[i - 1]) } else { None };
 
@@ -242,12 +242,12 @@ pub fn to_cardinal<'a>(value: impl Into<Number<'a>>) -> Result<String> {
     // Decimals are read digit by digit, so only the integer part has a ceiling.
     CARDINAL_MAX.check(&number.integer, None)?;
 
-    let mut result = String::new();
+    // The words become the result; a sign, when present, is put in front.
+    let mut result = integer_to_words(&number.integer);
     if number.negative {
-        result.push_str(NEGATIVE);
-        result.push(' ');
+        result.insert(0, ' ');
+        result.insert_str(0, NEGATIVE);
     }
-    result.push_str(&integer_to_words(&number.integer));
     if let Some(fraction) = &number.fraction {
         result.push(' ');
         result.push_str(DECIMAL_SEP);
@@ -270,7 +270,7 @@ fn integer_to_ordinal(n: &BigUint) -> String {
     }
 
     // For 2+, use the "na" prefix + cardinal
-    format!("{ORDINAL_PREFIX} {}", integer_to_words(n))
+    cat!(ORDINAL_PREFIX, " ", integer_to_words(n))
 }
 
 /// Spells a positive integer as a Hausa ordinal.
@@ -343,7 +343,7 @@ pub fn to_currency_with<'a>(
     CURRENCY_MAX.check(&money.major, None)?;
     assert_minor_unit(money.minor, options.currency)?;
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     if money.negative {
         result.push_str(NEGATIVE);
         result.push(' ');

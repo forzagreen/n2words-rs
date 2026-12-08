@@ -99,7 +99,7 @@ fn build_segment(n: u32, sep: &str) -> String {
         parts.push(if hundreds == 1 {
             HUNDRED.to_string()
         } else {
-            format!("{}{sep}{HUNDRED}", ONES[hundreds])
+            cat!(ONES[hundreds], sep, HUNDRED)
         });
     }
     // Tens and ones
@@ -112,7 +112,7 @@ fn build_segment(n: u32, sep: &str) -> String {
         } else if ones == 0 {
             TENS[tens].to_string()
         } else {
-            format!("{}{sep}{}", TENS[tens], ONES[ones])
+            cat!(TENS[tens], sep, ONES[ones])
         });
     }
     parts.join(sep)
@@ -140,7 +140,7 @@ fn integer_to_words(n: &BigUint, drop_spaces: bool) -> String {
             let mut result = if thousands == 1 {
                 THOUSAND.to_string()
             } else {
-                format!("{}{sep}{THOUSAND}", build_segment(thousands, sep))
+                cat!(build_segment(thousands, sep), sep, THOUSAND)
             };
             if remainder > 0 {
                 result.push_str(sep);
@@ -167,9 +167,9 @@ fn build_large_number_words(n: &BigUint, sep: &str) -> String {
             0 => word,
             // Thousands: omit "bir" before bin
             1 if segment == 1 => THOUSAND.to_string(),
-            1 => format!("{word}{sep}{THOUSAND}"),
+            1 => cat!(word, sep, THOUSAND),
             // Millions and above keep "bir" before the scale word
-            _ => format!("{word}{sep}{}", SCALES[i - 2]),
+            _ => cat!(word, sep, SCALES[i - 2]),
         });
     }
     parts.join(sep)
@@ -179,7 +179,7 @@ fn build_large_number_words(n: &BigUint, sep: &str) -> String {
 /// one, then the rest as a single number.
 fn decimal_part_to_words(decimal: &str, drop_spaces: bool) -> String {
     let sep = separator(drop_spaces);
-    let mut result = String::new();
+    let mut result = crate::text::words();
     let zeros = decimal.bytes().take_while(|&b| b == b'0').count();
     for _ in 0..zeros {
         if !result.is_empty() {
@@ -248,7 +248,7 @@ pub fn to_cardinal_with<'a>(
     CARDINAL_MAX.check(&number.integer, number.fraction.as_deref())?;
 
     let sep = separator(options.drop_spaces);
-    let mut result = String::new();
+    let mut result = crate::text::words();
     if number.negative {
         result.push_str(NEGATIVE);
         result.push_str(sep);
@@ -363,7 +363,7 @@ pub fn to_currency_with<'a>(
     CURRENCY_MAX.check(&money.major, None)?;
     assert_minor_unit(money.minor, options.currency)?;
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     if money.negative {
         result.push_str(NEGATIVE);
         result.push(' ');

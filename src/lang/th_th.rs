@@ -84,7 +84,7 @@ fn convert_below_million(n: u32) -> String {
     let tens = (value / 10) as usize;
     let ones = (value % 10) as usize;
 
-    let mut parts = String::new();
+    let mut parts = crate::text::words();
 
     if hundred_thousands > 0 {
         parts.push_str(ONES[hundred_thousands - 1]);
@@ -142,7 +142,7 @@ fn integer_to_words(n: &BigUint) -> String {
 
     // Groups least-significant first; group `i` is followed by ล้าน `i` times.
     let groups = split_groups(n, 1_000_000);
-    let mut parts = String::new();
+    let mut parts = crate::text::words();
     for (i, &group) in groups.iter().enumerate().rev() {
         if group == 0 {
             continue;
@@ -157,7 +157,7 @@ fn integer_to_words(n: &BigUint) -> String {
 
 /// Words for the digits after the decimal point, read digit by digit.
 fn decimal_part_to_words(decimal: &str) -> String {
-    let mut digits = String::new();
+    let mut digits = crate::text::words();
     for digit in decimal.bytes() {
         let d = usize::from(digit - b'0');
         if d == 0 {
@@ -187,7 +187,7 @@ pub fn to_cardinal<'a>(value: impl Into<Number<'a>>) -> Result<String> {
     // Unbounded: the check is a no-op, kept so every form reads the same.
     CARDINAL_MAX.check(&number.integer, None)?;
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     if number.negative {
         result.push_str(NEGATIVE);
     }
@@ -205,7 +205,7 @@ pub fn to_cardinal<'a>(value: impl Into<Number<'a>>) -> Result<String> {
 
 /// Ordinal words for a positive integer: the ที่ prefix plus the cardinal.
 fn integer_to_ordinal(n: &BigUint) -> String {
-    format!("{ORDINAL_PREFIX}{}", integer_to_words(n))
+    cat!(ORDINAL_PREFIX, integer_to_words(n))
 }
 
 /// Spells a positive integer as a Thai ordinal (ที่ + cardinal).
@@ -278,7 +278,7 @@ pub fn to_currency_with<'a>(
     CURRENCY_MAX.check(&money.major, None)?;
     assert_minor_unit(money.minor, options.currency)?;
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     if money.negative {
         result.push_str(NEGATIVE);
     }

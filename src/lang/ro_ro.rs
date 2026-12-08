@@ -201,7 +201,7 @@ fn spell_under_100(n: u32, feminine: bool, masculine_teens: bool) -> String {
     if u == 0 {
         return TWENTIES[t].to_string();
     }
-    format!("{} și {}", TWENTIES[t], ones[u])
+    cat!(TWENTIES[t], " și ", ones[u])
 }
 
 /// Spells a number under 1000.
@@ -214,8 +214,9 @@ fn spell_under_1000(n: u32, feminine: bool, masculine_teens: bool) -> String {
     if r == 0 {
         return hundred_word.to_string();
     }
-    format!(
-        "{hundred_word} {}",
+    cat!(
+        hundred_word,
+        " ",
         spell_under_100(r, feminine, masculine_teens)
     )
 }
@@ -229,12 +230,12 @@ fn build_scale_phrase(segment: u32, scale_index: usize) -> String {
     };
 
     if segment == 1 {
-        return format!("{} {}", meta.article, meta.singular);
+        return cat!(meta.article, " ", meta.singular);
     }
 
     // Special case: 21 with scale words uses feminine "una"
     if segment == 21 && meta.needs_de {
-        return format!("douăzeci și una de {}", meta.plural);
+        return cat!("douăzeci și una de ", meta.plural);
     }
 
     // Romanian always uses feminine when counting scale words (două milioane,
@@ -248,7 +249,7 @@ fn build_scale_phrase(segment: u32, scale_index: usize) -> String {
         " "
     };
 
-    format!("{words}{separator}{}", meta.plural)
+    cat!(words, separator, meta.plural)
 }
 
 // ============================================================================
@@ -271,7 +272,7 @@ fn integer_to_words(n: &BigUint, gender: Gender) -> String {
 
 /// Builds words for numbers >= 1000.
 fn build_large_number_words(n: &BigUint, gender: Gender) -> String {
-    let mut result = String::new();
+    let mut result = crate::text::words();
 
     for (i, &segment) in split_groups(n, 1000).iter().enumerate().rev() {
         if segment == 0 {
@@ -299,7 +300,7 @@ fn build_large_number_words(n: &BigUint, gender: Gender) -> String {
 /// Words for the digits after the decimal point: leading zeros one by one,
 /// then the rest as a single number. Decimals always use masculine forms.
 fn decimal_part_to_words(decimal: &str) -> String {
-    let mut result = String::new();
+    let mut result = crate::text::words();
 
     // Leading zeros
     let zeros = decimal.bytes().take_while(|&b| b == b'0').count();
@@ -373,7 +374,7 @@ pub fn to_cardinal_with<'a>(
     // via the scale builder, so both must clear the ceiling.
     CARDINAL_MAX.check(&number.integer, number.fraction.as_deref())?;
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     if number.negative {
         result.push_str(NEGATIVE);
         result.push(' ');
@@ -414,7 +415,7 @@ fn build_ordinal_tens_ones(n: u32) -> String {
         return ORDINAL_TENS[tens].to_string();
     }
     // Compound: cardinal tens + ordinal ones (only last is ordinal)
-    format!("{} și {}", TWENTIES[tens], ORDINAL_ONES[ones])
+    cat!(TWENTIES[tens], " și ", ORDINAL_ONES[ones])
 }
 
 /// Converts an integer below 10^9 to Romanian ordinal words.
@@ -438,11 +439,7 @@ fn integer_to_ordinal(n: u64) -> String {
         if remainder == 0 {
             return ORDINAL_HUNDRED.to_string();
         }
-        return format!(
-            "{} {}",
-            HUNDREDS[hundreds],
-            build_ordinal_tens_ones(remainder)
-        );
+        return cat!(HUNDREDS[hundreds], " ", build_ordinal_tens_ones(remainder));
     }
 
     // Numbers < 1,000,000
@@ -454,7 +451,7 @@ fn integer_to_ordinal(n: u64) -> String {
             if thousands == 1 {
                 return ORDINAL_THOUSAND.to_string();
             }
-            return format!("{} {ORDINAL_THOUSAND}", build_scale_phrase(thousands, 1));
+            return cat!(build_scale_phrase(thousands, 1), " ", ORDINAL_THOUSAND);
         }
 
         // Cardinal thousands + ordinal remainder
@@ -465,17 +462,19 @@ fn integer_to_ordinal(n: u64) -> String {
         };
 
         if remainder < 100 {
-            return format!("{result} {}", build_ordinal_tens_ones(remainder));
+            return cat!(result, " ", build_ordinal_tens_ones(remainder));
         }
 
         let rem_hundreds = (remainder / 100) as usize;
         let rem_tens_ones = remainder % 100;
         if rem_tens_ones == 0 {
-            return format!("{result} {ORDINAL_HUNDRED}");
+            return cat!(result, " ", ORDINAL_HUNDRED);
         }
-        return format!(
-            "{result} {} {}",
+        return cat!(
+            result,
+            " ",
             HUNDREDS[rem_hundreds],
+            " ",
             build_ordinal_tens_ones(rem_tens_ones)
         );
     }
@@ -488,7 +487,7 @@ fn integer_to_ordinal(n: u64) -> String {
         if millions == 1 {
             return ORDINAL_MILLION.to_string();
         }
-        return format!("{} {ORDINAL_MILLION}", build_scale_phrase(millions, 2));
+        return cat!(build_scale_phrase(millions, 2), " ", ORDINAL_MILLION);
     }
 
     // Cardinal millions + ordinal remainder
@@ -498,7 +497,7 @@ fn integer_to_ordinal(n: u64) -> String {
         build_scale_phrase(millions, 2)
     };
 
-    format!("{result} {}", integer_to_ordinal(remainder))
+    cat!(result, " ", integer_to_ordinal(remainder))
 }
 
 /// Spells a number as a Romanian ordinal (masculine form).
@@ -590,7 +589,7 @@ pub fn to_currency_with<'a>(
     // Major-unit noun's own gender drives agreement.
     if !money.major.is_zero() || money.minor == 0 {
         if money.major.is_one() {
-            parts.push(format!("un {}", words.major_at(0)));
+            parts.push(cat!("un ", words.major_at(0)));
         } else {
             let leu_word = integer_to_words(&money.major, major_gender);
             // Romanian inserts "de" before the noun for the CLDR `other`
@@ -602,7 +601,7 @@ pub fn to_currency_with<'a>(
             let m = (&money.major % 100u32).to_u32().unwrap_or_default();
             let needs_de = money.major >= BigUint::from(20u32) && (m == 0 || m >= 20);
             let sep = if needs_de { " de " } else { " " };
-            parts.push(format!("{leu_word}{sep}{}", words.major_at(1)));
+            parts.push(cat!(leu_word, sep, words.major_at(1)));
         }
     }
 
@@ -610,13 +609,13 @@ pub fn to_currency_with<'a>(
     if money.minor > 0 {
         let cents = money.minor;
         if cents == 1 {
-            parts.push(format!("un {}", words.minor_at(0)));
+            parts.push(cat!("un ", words.minor_at(0)));
         } else {
             // Every ro currency has a 2-digit minor unit, so this is 2-99;
             // spell_under_1000 matches spell_under_100 there and can't overflow.
             let ban_word = spell_under_1000(cents, minor_feminine, false);
             let sep = if cents >= 20 { " de " } else { " " };
-            parts.push(format!("{ban_word}{sep}{}", words.minor_at(1)));
+            parts.push(cat!(ban_word, sep, words.minor_at(1)));
         }
     }
 

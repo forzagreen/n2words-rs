@@ -117,7 +117,7 @@ fn build_segment(n: u32) -> String {
 
     // Hundreds: "ethundrede", "tohundrede" (compound, no space)
     if hundreds > 0 {
-        parts.push(format!("{}{HUNDRED}", ONES[hundreds]));
+        parts.push(cat!(ONES[hundreds], HUNDRED));
     }
 
     // Tens and ones
@@ -136,7 +136,7 @@ fn build_segment(n: u32) -> String {
         parts.push(TENS[tens].to_string());
     } else {
         // Units-before-tens: "enogtyve", "treogfyrre"
-        parts.push(format!("{}og{}", ONES_VIGESIMAL[ones], TENS[tens]));
+        parts.push(cat!(ONES_VIGESIMAL[ones], "og", TENS[tens]));
     }
 
     // Combine with " og " between hundreds and remainder
@@ -209,13 +209,13 @@ fn build_large_number_words(n: &BigUint) -> String {
             parts.push((segment_word, PartKind::Units));
         } else if scale_index == 1 {
             // Thousands - compound form
-            parts.push((format!("{segment_word}{THOUSAND}"), PartKind::Thousand));
+            parts.push((cat!(segment_word, THOUSAND), PartKind::Thousand));
         } else {
             // Millions+ - space-separated, use "en" for 1
             let scale_word = SCALES[scale_index - 2];
             // "et" → "en" before millions+
             let num_word = if segment == 1 { "en" } else { &segment_word };
-            parts.push((format!("{num_word} {scale_word}"), PartKind::Million));
+            parts.push((cat!(num_word, " ", scale_word), PartKind::Million));
         }
     }
 
@@ -238,7 +238,7 @@ fn join_danish_parts(parts: &[(String, PartKind)]) -> String {
         match parts.get(i + 1) {
             Some((next_word, PartKind::Units)) if *kind == PartKind::Thousand => {
                 // Thousands directly followed by the units segment: compound "…tusinde og …"
-                tokens.push(format!("{word}e og {next_word}"));
+                tokens.push(cat!(word, "e og ", next_word));
                 i += 1; // consumed the units part
             }
             _ => tokens.push(word.clone()),
@@ -290,12 +290,12 @@ pub fn to_cardinal<'a>(value: impl Into<Number<'a>>) -> Result<String> {
     // the scale builder, so both must clear the ceiling.
     CARDINAL_MAX.check(&number.integer, number.fraction.as_deref())?;
 
-    let mut result = String::new();
+    // The words become the result; a sign, when present, is put in front.
+    let mut result = integer_to_words(&number.integer);
     if number.negative {
-        result.push_str(NEGATIVE);
-        result.push(' ');
+        result.insert(0, ' ');
+        result.insert_str(0, NEGATIVE);
     }
-    result.push_str(&integer_to_words(&number.integer));
     if let Some(fraction) = &number.fraction {
         result.push(' ');
         result.push_str(DECIMAL_SEP);
@@ -397,7 +397,7 @@ pub fn to_currency_with<'a>(
     CURRENCY_MAX.check(&money.major, None)?;
     assert_minor_unit(money.minor, options.currency)?;
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     if money.negative {
         result.push_str(NEGATIVE);
         result.push(' ');

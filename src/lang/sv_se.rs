@@ -113,7 +113,7 @@ fn build_segment(n: u32) -> Segment {
     let hundred_word = match hundreds {
         0 => None,
         1 => Some(HUNDRED.to_string()),
-        h => Some(format!("{} {HUNDRED}", ONES[h])),
+        h => Some(cat!(ONES[h], " ", HUNDRED)),
     };
 
     // Tens and ones with hyphenation
@@ -121,7 +121,7 @@ fn build_segment(n: u32) -> Segment {
         TEENS[ones].to_string()
     } else if tens >= 2 {
         if ones > 0 {
-            format!("{}-{}", TENS[tens], ONES[ones])
+            cat!(TENS[tens], "-", ONES[ones])
         } else {
             TENS[tens].to_string()
         }
@@ -132,7 +132,7 @@ fn build_segment(n: u32) -> Segment {
     // Combine with "och" after hundreds if there's a remainder
     match hundred_word {
         Some(h) if !tens_ones_word.is_empty() => Segment {
-            word: format!("{h} och {tens_ones_word}"),
+            word: cat!(h, " och ", tens_ones_word),
             has_hundred: true,
             less_than_100: false,
         },
@@ -174,7 +174,7 @@ fn integer_to_words(n: &BigUint) -> String {
             let mut result = if thousands == 1 {
                 SCALES[0].to_string()
             } else {
-                format!("{} {}", build_segment(thousands).word, SCALES[0])
+                cat!(build_segment(thousands).word, " ", SCALES[0])
             };
 
             if remainder > 0 {
@@ -283,7 +283,7 @@ fn join_swedish_parts(parts: &[Part]) -> String {
 /// Words for the digits after the decimal point: leading zeros one by one,
 /// the rest as a single number.
 fn decimal_part_to_words(decimal: &str) -> String {
-    let mut result = String::new();
+    let mut result = crate::text::words();
 
     // Handle leading zeros
     let significant = decimal.trim_start_matches('0');
@@ -327,12 +327,12 @@ pub fn to_cardinal<'a>(value: impl Into<Number<'a>>) -> Result<String> {
     // via the scale builder, so both must clear the ceiling.
     CARDINAL_MAX.check(&number.integer, number.fraction.as_deref())?;
 
-    let mut result = String::new();
+    // The words become the result; a sign, when present, is put in front.
+    let mut result = integer_to_words(&number.integer);
     if number.negative {
-        result.push_str(NEGATIVE);
-        result.push(' ');
+        result.insert(0, ' ');
+        result.insert_str(0, NEGATIVE);
     }
-    result.push_str(&integer_to_words(&number.integer));
     if let Some(fraction) = &number.fraction {
         result.push(' ');
         result.push_str(DECIMAL_SEP);
@@ -436,7 +436,7 @@ pub fn to_currency_with<'a>(
     CURRENCY_MAX.check(&money.major, None)?;
     assert_minor_unit(money.minor, options.currency)?;
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     if money.negative {
         result.push_str(NEGATIVE);
         result.push(' ');

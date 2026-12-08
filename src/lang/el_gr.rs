@@ -189,7 +189,7 @@ fn build_segment(n: u32) -> String {
     } else if ones == 0 {
         parts.push(TENS[tens].to_string());
     } else {
-        parts.push(format!("{} {}", TENS[tens], ONES[ones]));
+        parts.push(cat!(TENS[tens], " ", ONES[ones]));
     }
 
     parts.join(" ")
@@ -220,7 +220,7 @@ fn integer_to_words(n: &BigUint) -> String {
             let mut result = if thousands == 1 {
                 THOUSAND.to_string()
             } else {
-                format!("{} {THOUSAND}", build_segment(thousands))
+                cat!(build_segment(thousands), " ", THOUSAND)
             };
 
             if remainder > 0 {
@@ -255,7 +255,7 @@ fn build_large_number_words(n: &BigUint) -> String {
             if segment == 1 {
                 parts.push(THOUSAND.to_string());
             } else {
-                parts.push(format!("{segment_word} {THOUSAND}"));
+                parts.push(cat!(segment_word, " ", THOUSAND));
             }
         } else {
             // Millions+ - omit "ένα" before scale words
@@ -263,7 +263,7 @@ fn build_large_number_words(n: &BigUint) -> String {
             if segment == 1 {
                 parts.push(scale_word.to_string());
             } else {
-                parts.push(format!("{segment_word} {scale_word}"));
+                parts.push(cat!(segment_word, " ", scale_word));
             }
         }
     }
@@ -302,12 +302,12 @@ pub fn to_cardinal<'a>(value: impl Into<Number<'a>>) -> Result<String> {
     let number = parse_cardinal(&value.into())?;
     CARDINAL_MAX.check(&number.integer, None)?;
 
-    let mut result = String::new();
+    // The words become the result; a sign, when present, is put in front.
+    let mut result = integer_to_words(&number.integer);
     if number.negative {
-        result.push_str(NEGATIVE);
-        result.push(' ');
+        result.insert(0, ' ');
+        result.insert_str(0, NEGATIVE);
     }
-    result.push_str(&integer_to_words(&number.integer));
     if let Some(fraction) = &number.fraction {
         result.push(' ');
         result.push_str(DECIMAL_SEP);
@@ -339,7 +339,7 @@ fn build_ordinal_tens_ones(n: u32) -> String {
     if ones == 0 {
         return ORDINAL_TENS[tens].to_string();
     }
-    format!("{} {}", ORDINAL_TENS[tens], ORDINAL_ONES[ones])
+    cat!(ORDINAL_TENS[tens], " ", ORDINAL_ONES[ones])
 }
 
 /// Ordinal words for a non-negative integer below [`ORDINAL_MAX`].
@@ -364,11 +364,7 @@ fn integer_to_ordinal(n: u64) -> String {
         if remainder == 0 {
             return ORDINAL_HUNDREDS[hundreds].to_string();
         }
-        return format!(
-            "{} {}",
-            HUNDREDS[hundreds],
-            build_ordinal_tens_ones(remainder)
-        );
+        return cat!(HUNDREDS[hundreds], " ", build_ordinal_tens_ones(remainder));
     }
 
     // Numbers < 1,000,000
@@ -380,29 +376,31 @@ fn integer_to_ordinal(n: u64) -> String {
             if thousands == 1 {
                 return ORDINAL_THOUSAND.to_string();
             }
-            return format!("{} {ORDINAL_THOUSAND}", build_segment(thousands));
+            return cat!(build_segment(thousands), " ", ORDINAL_THOUSAND);
         }
 
         // Cardinal thousands + ordinal remainder
         let result = if thousands == 1 {
             THOUSAND.to_string()
         } else {
-            format!("{} {THOUSAND}", build_segment(thousands))
+            cat!(build_segment(thousands), " ", THOUSAND)
         };
 
         if remainder < 100 {
-            return format!("{result} {}", build_ordinal_tens_ones(remainder));
+            return cat!(result, " ", build_ordinal_tens_ones(remainder));
         }
 
         let rem_hundreds = (remainder / 100) as usize;
         let rem_tens_ones = remainder % 100;
 
         if rem_tens_ones == 0 {
-            return format!("{result} {}", ORDINAL_HUNDREDS[rem_hundreds]);
+            return cat!(result, " ", ORDINAL_HUNDREDS[rem_hundreds]);
         }
-        return format!(
-            "{result} {} {}",
+        return cat!(
+            result,
+            " ",
             HUNDREDS[rem_hundreds],
+            " ",
             build_ordinal_tens_ones(rem_tens_ones)
         );
     }
@@ -415,17 +413,17 @@ fn integer_to_ordinal(n: u64) -> String {
         if millions == 1 {
             return ORDINAL_MILLION.to_string();
         }
-        return format!("{} {ORDINAL_MILLION}", build_segment(millions));
+        return cat!(build_segment(millions), " ", ORDINAL_MILLION);
     }
 
     // Cardinal millions + ordinal remainder
     let result = if millions == 1 {
         SCALES[0].to_string()
     } else {
-        format!("{} {}", build_segment(millions), SCALES[0])
+        cat!(build_segment(millions), " ", SCALES[0])
     };
 
-    format!("{result} {}", integer_to_ordinal(remainder))
+    cat!(result, " ", integer_to_ordinal(remainder))
 }
 
 /// Spells a positive integer as a Greek ordinal (masculine).
@@ -506,15 +504,16 @@ pub fn to_currency_with<'a>(
     // Euros
     if !money.major.is_zero() || money.minor == 0 {
         let euro_form = words.major_at(if money.major.is_one() { 0 } else { 1 });
-        parts.push(format!("{} {euro_form}", integer_to_words(&money.major)));
+        parts.push(cat!(integer_to_words(&money.major), " ", euro_form));
     }
 
     // Cents (λεπτά)
     if money.minor > 0 {
         let cent_form = words.minor_at(if money.minor == 1 { 0 } else { 1 });
-        parts.push(format!(
-            "{} {cent_form}",
-            integer_to_words(&BigUint::from(money.minor))
+        parts.push(cat!(
+            integer_to_words(&BigUint::from(money.minor)),
+            " ",
+            cent_form
         ));
     }
 

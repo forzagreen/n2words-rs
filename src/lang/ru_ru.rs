@@ -281,9 +281,9 @@ fn integer_to_words(n: &BigUint, gender: Gender) -> String {
             let remainder = (small % 1000) as u32;
 
             // Thousands are always feminine in Russian
-            let mut result = format!(
-                "{} {}",
+            let mut result = cat!(
                 build_segment(thousands, Gender::Feminine),
+                " ",
                 pluralize(thousands, &SCALE_FORMS[0])
             );
             if remainder > 0 {
@@ -301,7 +301,7 @@ fn integer_to_words(n: &BigUint, gender: Gender) -> String {
 fn build_large_number_words(n: &BigUint, gender: Gender) -> String {
     let segments = split_groups(n, 1000);
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     for (i, &segment) in segments.iter().enumerate().rev() {
         if segment == 0 {
             continue;
@@ -329,7 +329,7 @@ fn build_large_number_words(n: &BigUint, gender: Gender) -> String {
 /// Words for the digits after the decimal point: leading zeros one by one,
 /// then the rest as a single number.
 fn decimal_part_to_words(decimal: &str, gender: Gender) -> String {
-    let mut result = String::new();
+    let mut result = crate::text::words();
     let zeros = decimal.bytes().take_while(|&b| b == b'0').count();
     for _ in 0..zeros {
         if !result.is_empty() {
@@ -394,12 +394,12 @@ pub fn to_cardinal_with<'a>(
     // via the scale builder, so both must clear the ceiling.
     CARDINAL_MAX.check(&number.integer, number.fraction.as_deref())?;
 
-    let mut result = String::new();
+    // The words become the result; a sign, when present, is put in front.
+    let mut result = integer_to_words(&number.integer, options.gender);
     if number.negative {
-        result.push_str(NEGATIVE);
-        result.push(' ');
+        result.insert(0, ' ');
+        result.insert_str(0, NEGATIVE);
     }
-    result.push_str(&integer_to_words(&number.integer, options.gender));
     if let Some(fraction) = &number.fraction {
         result.push(' ');
         result.push_str(DECIMAL_SEP);
@@ -434,7 +434,7 @@ fn build_ordinal_tens_ones(n: u32) -> String {
         return ORDINAL_TENS[tens].to_string();
     }
     // Compound: cardinal tens, ordinal ones (двадцать первый)
-    format!("{} {}", TENS[tens], ORDINAL_ONES[ones])
+    cat!(TENS[tens], " ", ORDINAL_ONES[ones])
 }
 
 /// Ordinal words for a 0-999 final segment.
@@ -449,11 +449,7 @@ fn build_ordinal_segment(n: u32) -> String {
         return ORDINAL_HUNDREDS[hundreds].to_string();
     }
     // Cardinal hundreds + ordinal remainder
-    format!(
-        "{} {}",
-        HUNDREDS[hundreds],
-        build_ordinal_tens_ones(remainder)
-    )
+    cat!(HUNDREDS[hundreds], " ", build_ordinal_tens_ones(remainder))
 }
 
 /// Ordinal words for a positive integer (masculine nominative).
@@ -474,23 +470,21 @@ fn integer_to_ordinal(n: &BigUint) -> String {
                 // cardinal + тысячный from ten thousand up
                 return match thousands {
                     1 => ORDINAL_SCALES[0].to_string(),
-                    2..=9 => format!(
-                        "{}{}",
-                        THOUSAND_PREFIXES[thousands as usize], ORDINAL_SCALES[0]
-                    ),
-                    _ => format!(
-                        "{} {}",
+                    2..=9 => cat!(THOUSAND_PREFIXES[thousands as usize], ORDINAL_SCALES[0]),
+                    _ => cat!(
                         build_segment(thousands, Gender::Feminine),
+                        " ",
                         ORDINAL_SCALES[0]
                     ),
                 };
             }
 
             // Cardinal thousands + ordinal remainder
-            return format!(
-                "{} {} {}",
+            return cat!(
                 build_segment(thousands, Gender::Feminine),
+                " ",
                 pluralize(thousands, &SCALE_FORMS[0]),
+                " ",
                 build_ordinal_segment(remainder)
             );
         }
@@ -505,7 +499,7 @@ fn build_large_ordinal(n: &BigUint) -> String {
     let segments = split_groups(n, 1000);
     let lowest_non_zero = segments.iter().position(|&s| s != 0).unwrap_or(0);
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     for (i, &segment) in segments.iter().enumerate().rev() {
         if segment == 0 {
             continue;
@@ -624,7 +618,7 @@ pub fn to_currency_with<'a>(
     let major_gender = words.major_gender.unwrap_or(Gender::Masculine);
     let minor_gender = words.minor_gender.unwrap_or(Gender::Feminine);
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     if money.negative {
         result.push_str(NEGATIVE);
         result.push(' ');

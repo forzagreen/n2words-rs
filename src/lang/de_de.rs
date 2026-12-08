@@ -195,7 +195,7 @@ fn push_tens_ones(result: &mut String, tens: usize, ones: usize, lone_one: &str)
 
 /// Builds the words for a 0-999 segment (standalone form, uses "eins").
 fn build_segment(n: u32) -> String {
-    let mut result = String::new();
+    let mut result = crate::text::words();
     let n = n as usize;
     push_hundreds(&mut result, n / 100);
     push_tens_ones(&mut result, (n / 10) % 10, n % 10, ONES[1]);
@@ -206,7 +206,7 @@ fn build_segment(n: u32) -> String {
 /// of "eins" for 1 ("eintausend", "zweihunderteintausend", not
 /// "zweihunderteinstausend").
 fn build_segment_for_thousand(n: u32) -> String {
-    let mut result = String::new();
+    let mut result = crate::text::words();
     let n = n as usize;
     push_hundreds(&mut result, n / 100);
     push_tens_ones(&mut result, (n / 10) % 10, n % 10, EIN);
@@ -229,7 +229,7 @@ fn join_german_parts(parts: &[Part]) -> String {
     if parts.is_empty() {
         return ZERO.to_string();
     }
-    let mut result = String::new();
+    let mut result = crate::text::words();
     for (i, part) in parts.iter().enumerate() {
         // Space before a million+ scale word, and after one
         if i > 0 && (part.is_scale || parts[i - 1].is_scale) {
@@ -274,7 +274,9 @@ fn integer_to_words(n: &BigUint) -> String {
             // Compound: "eintausendzweihundert" (no spaces)
             let mut result = build_segment_for_thousand((small / 1000) as u32);
             result.push_str(SCALES[0]);
-            result.push_str(&build_segment((small % 1000) as u32));
+            let remainder = (small % 1000) as usize;
+            push_hundreds(&mut result, remainder / 100);
+            push_tens_ones(&mut result, (remainder / 10) % 10, remainder % 10, ONES[1]);
             return result;
         }
     }
@@ -314,7 +316,7 @@ fn build_large_number_words(n: &BigUint) -> String {
 /// Words for the fraction digits: each leading zero is "null", the rest is
 /// read as one number.
 fn decimal_part_to_words(fraction: &str) -> String {
-    let mut result = String::new();
+    let mut result = crate::text::words();
 
     // Handle leading zeros
     let digits = fraction.trim_start_matches('0');
@@ -357,12 +359,12 @@ pub fn to_cardinal<'a>(value: impl Into<Number<'a>>) -> Result<String> {
     // via the scale builder, so both must clear the ceiling.
     CARDINAL_MAX.check(&number.integer, number.fraction.as_deref())?;
 
-    let mut result = String::new();
+    // The words become the result; a sign, when present, is put in front.
+    let mut result = integer_to_words(&number.integer);
     if number.negative {
-        result.push_str(NEGATIVE);
-        result.push(' ');
+        result.insert(0, ' ');
+        result.insert_str(0, NEGATIVE);
     }
-    result.push_str(&integer_to_words(&number.integer));
     if let Some(fraction) = &number.fraction {
         result.push(' ');
         result.push_str(DECIMAL_SEP);
@@ -379,7 +381,7 @@ pub fn to_cardinal<'a>(value: impl Into<Number<'a>>) -> Result<String> {
 /// Builds the final (ordinal) segment for 1-999: the hundreds stay cardinal,
 /// the last component takes -te for 1-19 and -ste for 20+.
 fn build_ordinal_segment(n: u32) -> String {
-    let mut result = String::new();
+    let mut result = crate::text::words();
     let n = n as usize;
     let ones = n % 10;
     let tens = (n / 10) % 10;
@@ -601,7 +603,7 @@ pub fn to_currency_with<'a>(
     CURRENCY_MAX.check(&money.major, None)?; // minor units are <= 999, safe
     assert_minor_unit(money.minor, options.currency)?;
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     if money.negative {
         result.push_str(NEGATIVE);
         result.push(' ');

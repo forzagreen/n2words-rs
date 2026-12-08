@@ -100,7 +100,7 @@ fn build_segment(n: u32) -> String {
 
     // Amharic keeps "one" before hundred: "and meto" (100).
     if hundreds_digit > 0 {
-        parts.push(format!("{} {HUNDRED}", ONES[hundreds_digit]));
+        parts.push(cat!(ONES[hundreds_digit], " ", HUNDRED));
     }
 
     if tens_digit == 1 {
@@ -149,7 +149,7 @@ fn build_large_number_words(n: &BigUint) -> String {
             parts.push(build_segment(segment));
         } else {
             let scale_word = SCALE_WORDS.get(scale_index).copied().unwrap_or("");
-            parts.push(format!("{} {scale_word}", build_segment(segment)));
+            parts.push(cat!(build_segment(segment), " ", scale_word));
         }
     }
 
@@ -188,12 +188,12 @@ pub fn to_cardinal<'a>(value: impl Into<Number<'a>>) -> Result<String> {
     // Decimals are read digit by digit, so only the integer part has a ceiling.
     CARDINAL_MAX.check(&number.integer, None)?;
 
-    let mut result = String::new();
+    // The words become the result; a sign, when present, is put in front.
+    let mut result = integer_to_words(&number.integer);
     if number.negative {
-        result.push_str(NEGATIVE);
-        result.push(' ');
+        result.insert(0, ' ');
+        result.insert_str(0, NEGATIVE);
     }
-    result.push_str(&integer_to_words(&number.integer));
     if let Some(fraction) = &number.fraction {
         result.push(' ');
         result.push_str(DECIMAL_SEP);
@@ -292,7 +292,7 @@ pub fn to_currency_with<'a>(
     CURRENCY_MAX.check(&money.major, None)?;
     assert_minor_unit(money.minor, options.currency)?;
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     if money.negative {
         result.push_str(NEGATIVE);
         result.push(' ');

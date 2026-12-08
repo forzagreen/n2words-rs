@@ -119,7 +119,7 @@ fn build_segment(n: u32) -> String {
     if remainder == 0 {
         return HUNDREDS[hundreds].to_string();
     }
-    format!("{} {}", HUNDREDS[hundreds], BELOW_HUNDRED[remainder])
+    cat!(HUNDREDS[hundreds], " ", BELOW_HUNDRED[remainder])
 }
 
 // ============================================================================
@@ -145,7 +145,7 @@ fn integer_to_words(n: &BigUint) -> String {
     let segments = split_groups_indian(n, 1000, 100);
 
     // Build the result from most-significant to least.
-    let mut result = String::new();
+    let mut result = crate::text::words();
     for (i, &segment) in segments.iter().enumerate().rev() {
         if segment == 0 {
             continue;
@@ -176,7 +176,7 @@ fn integer_to_words(n: &BigUint) -> String {
 
 /// Words for the decimal fraction, read digit by digit.
 fn decimal_part_to_words(decimal: &str) -> String {
-    let mut result = String::new();
+    let mut result = crate::text::words();
     for byte in decimal.bytes() {
         let word = match byte {
             b'0' => ZERO,
@@ -210,12 +210,12 @@ pub fn to_cardinal<'a>(value: impl Into<Number<'a>>) -> Result<String> {
     // The fraction is spelled digit by digit, so only the integer part has a ceiling.
     CARDINAL_MAX.check(&number.integer, None)?;
 
-    let mut result = String::new();
+    // The words become the result; a sign, when present, is put in front.
+    let mut result = integer_to_words(&number.integer);
     if number.negative {
-        result.push_str(NEGATIVE);
-        result.push(' ');
+        result.insert(0, ' ');
+        result.insert_str(0, NEGATIVE);
     }
-    result.push_str(&integer_to_words(&number.integer));
     if let Some(fraction) = &number.fraction {
         result.push(' ');
         result.push_str(DECIMAL_SEP);
@@ -316,7 +316,7 @@ pub fn to_currency_with<'a>(
     CURRENCY_MAX.check(&money.major, None)?;
     assert_minor_unit(money.minor, options.currency)?;
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     if money.negative {
         result.push_str(NEGATIVE);
         result.push(' ');

@@ -94,9 +94,9 @@ const VOWELS: [char; 5] = ['a', 'e', 'i', 'o', 'u'];
 /// Appends the linker: "ng" after a vowel, " na" after a consonant.
 fn add_linker(word: &str) -> String {
     if word.ends_with(VOWELS) {
-        format!("{word}ng")
+        cat!(word, "ng")
     } else {
-        format!("{word} na")
+        cat!(word, " na")
     }
 }
 
@@ -117,7 +117,7 @@ fn link_last_word(words: &str) -> String {
             if last_word.ends_with("ng") {
                 return words.to_string(); // Already has linker
             }
-            format!("{prefix}{}", add_linker(last_word))
+            cat!(prefix, add_linker(last_word))
         }
     }
 }
@@ -141,7 +141,7 @@ fn build_segment(n: u32) -> String {
     // Hundreds: "isang daan", "dalawang daan", "siyam na daan"
     if hundreds_digit > 0 {
         let hundred_prefix = add_linker(ONES[hundreds_digit]);
-        parts.push(format!("{hundred_prefix} {HUNDRED}"));
+        parts.push(cat!(hundred_prefix, " ", HUNDRED));
     }
 
     // Tens and ones
@@ -160,10 +160,10 @@ fn build_segment(n: u32) -> String {
         parts.push(TENS[tens_digit].to_string());
     } else if tens_digit == 5 {
         // limampu (50) gets special linker: "limampung anim" (56)
-        parts.push(format!("{}ng {}", TENS[tens_digit], ONES[ones]));
+        parts.push(cat!(TENS[tens_digit], "ng ", ONES[ones]));
     } else {
         // Tens + ones
-        parts.push(format!("{} {}", TENS[tens_digit], ONES[ones]));
+        parts.push(cat!(TENS[tens_digit], " ", ONES[ones]));
     }
 
     parts.join(" ")
@@ -202,7 +202,7 @@ fn integer_to_words(n: &BigUint) -> String {
 fn build_large_number_words(n: &BigUint) -> String {
     let segment_values = split_groups(n, 1000);
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
 
     for (i, &segment) in segment_values.iter().enumerate().rev() {
         if segment == 0 {
@@ -259,7 +259,7 @@ pub fn to_cardinal<'a>(value: impl Into<Number<'a>>) -> Result<String> {
     // Decimals are read digit by digit, so only the integer part is bounded.
     CARDINAL_MAX.check(&number.integer, None)?;
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
 
     if number.negative {
         result.push_str(NEGATIVE);
@@ -294,7 +294,7 @@ fn integer_to_ordinal(n: &BigUint) -> String {
     }
 
     // For 3+, use ika- prefix + cardinal
-    format!("{ORDINAL_PREFIX}-{}", integer_to_words(n))
+    cat!(ORDINAL_PREFIX, "-", integer_to_words(n))
 }
 
 /// Spells a positive integer as a Filipino ordinal.
@@ -368,7 +368,7 @@ pub fn to_currency_with<'a>(
     assert_minor_unit(money.minor, options.currency)?;
     let peso = words.major_at(0);
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     if money.negative {
         result.push_str(NEGATIVE);
         result.push(' ');

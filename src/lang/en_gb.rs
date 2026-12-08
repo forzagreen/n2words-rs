@@ -129,7 +129,7 @@ fn build_segment(n: u32) -> (String, bool) {
         TEENS[ones].to_string()
     } else if tens >= 2 {
         if ones > 0 {
-            format!("{}-{}", TENS[tens], ONES[ones])
+            cat!(TENS[tens], "-", ONES[ones])
         } else {
             TENS[tens].to_string()
         }
@@ -141,12 +141,9 @@ fn build_segment(n: u32) -> (String, bool) {
 
     if hundreds > 0 {
         if tens_ones.is_empty() {
-            (format!("{} {HUNDRED}", ONES[hundreds]), true)
+            (cat!(ONES[hundreds], " ", HUNDRED), true)
         } else {
-            (
-                format!("{} {HUNDRED} and {tens_ones}", ONES[hundreds]),
-                true,
-            )
+            (cat!(ONES[hundreds], " ", HUNDRED, " and ", tens_ones), true)
         }
     } else {
         (tens_ones, false)
@@ -169,7 +166,7 @@ fn integer_to_words(n: &BigUint) -> String {
         if small < 1_000_000 {
             let thousands = (small / 1000) as u32;
             let remainder = (small % 1000) as u32;
-            let mut result = format!("{} {}", build_segment(thousands).0, SCALES[0]);
+            let mut result = cat!(build_segment(thousands).0, " ", SCALES[0]);
             if remainder > 0 {
                 let (word, has_hundred) = build_segment(remainder);
                 result.push_str(if has_hundred { " " } else { " and " });
@@ -186,7 +183,7 @@ fn build_large_number_words(n: &BigUint) -> String {
     let segments = split_groups(n, 1000);
     let first_non_zero = segments.iter().position(|&s| s != 0);
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     let mut prev_was_scale = false;
     for (i, &segment) in segments.iter().enumerate().rev() {
         if segment == 0 {
@@ -216,7 +213,7 @@ fn build_large_number_words(n: &BigUint) -> String {
 
 /// Words for the digits after the decimal point.
 fn decimal_part_to_words(decimal: &str) -> String {
-    let mut result = String::new();
+    let mut result = crate::text::words();
     let zeros = decimal.bytes().take_while(|&b| b == b'0').count();
     for _ in 0..zeros {
         if !result.is_empty() {
@@ -252,12 +249,12 @@ pub fn to_cardinal<'a>(value: impl Into<Number<'a>>) -> Result<String> {
     let number = parse_cardinal(&value.into())?;
     CARDINAL_MAX.check(&number.integer, number.fraction.as_deref())?;
 
-    let mut result = String::new();
+    // The words become the result; a sign, when present, is put in front.
+    let mut result = integer_to_words(&number.integer);
     if number.negative {
-        result.push_str(NEGATIVE);
-        result.push(' ');
+        result.insert(0, ' ');
+        result.insert_str(0, NEGATIVE);
     }
-    result.push_str(&integer_to_words(&number.integer));
     if let Some(fraction) = &number.fraction {
         result.push(' ');
         result.push_str(DECIMAL_SEP);
@@ -281,7 +278,7 @@ fn build_ordinal_segment(n: u32) -> String {
         ORDINAL_TEENS[ones].to_string()
     } else if tens >= 2 {
         if ones > 0 {
-            format!("{}-{}", TENS[tens], ORDINAL_ONES[ones])
+            cat!(TENS[tens], "-", ORDINAL_ONES[ones])
         } else {
             ORDINAL_TENS[tens].to_string()
         }
@@ -293,9 +290,9 @@ fn build_ordinal_segment(n: u32) -> String {
 
     if hundreds > 0 {
         if tens_ones.is_empty() {
-            format!("{} hundredth", ONES[hundreds])
+            cat!(ONES[hundreds], " hundredth")
         } else {
-            format!("{} {HUNDRED} and {tens_ones}", ONES[hundreds])
+            cat!(ONES[hundreds], " ", HUNDRED, " and ", tens_ones)
         }
     } else {
         tens_ones
@@ -313,13 +310,15 @@ fn integer_to_ordinal(n: &BigUint) -> String {
             let remainder = (small % 1000) as u32;
             let thousands_word = build_segment(thousands).0;
             if remainder == 0 {
-                return format!("{thousands_word} {}th", SCALES[0]);
+                return cat!(thousands_word, " ", SCALES[0], "th");
             }
             // "and" before a remainder below 100, as in the cardinal.
             let connector = if remainder < 100 { " and " } else { " " };
-            return format!(
-                "{thousands_word} {}{connector}{}",
+            return cat!(
+                thousands_word,
+                " ",
                 SCALES[0],
+                connector,
                 build_ordinal_segment(remainder)
             );
         }
@@ -332,7 +331,7 @@ fn build_large_ordinal(n: &BigUint) -> String {
     let segments = split_groups(n, 1000);
     let lowest_non_zero = segments.iter().position(|&s| s != 0).unwrap_or(0);
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     for (i, &segment) in segments.iter().enumerate().rev() {
         if segment == 0 {
             continue;
@@ -349,7 +348,7 @@ fn build_large_ordinal(n: &BigUint) -> String {
             if i == 0 {
                 result.push_str(&build_ordinal_segment(segment));
             } else {
-                result.push_str(&format!("{} {}th", build_segment(segment).0, SCALES[i - 1]));
+                result.push_str(&cat!(build_segment(segment).0, " ", SCALES[i - 1], "th"));
             }
         } else {
             result.push_str(&build_segment(segment).0);
@@ -428,7 +427,7 @@ pub fn to_currency_with<'a>(
     CURRENCY_MAX.check(&money.major, None)?;
     assert_minor_unit(money.minor, options.currency)?;
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     if money.negative {
         result.push_str(NEGATIVE);
         result.push(' ');

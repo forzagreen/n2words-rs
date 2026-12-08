@@ -118,41 +118,47 @@ const ORDINAL_TENS: [&str; 10] = [
 // Shared helpers
 // ============================================================================
 
-/// Words for a 0-999 segment, and whether it has a hundreds place.
-fn build_segment(n: u32, use_and: bool) -> (String, bool) {
-    if n == 0 {
-        return (String::new(), false);
-    }
+/// Appends the words for a 1-999 segment ("twenty-one", "one hundred five");
+/// appends nothing for 0.
+fn push_segment(out: &mut String, n: u32, use_and: bool) {
     let ones = (n % 10) as usize;
     let tens = ((n / 10) % 10) as usize;
     let hundreds = (n / 100) as usize;
+    if hundreds > 0 {
+        out.push_str(ONES[hundreds]);
+        out.push(' ');
+        out.push_str(HUNDRED);
+        if tens == 0 && ones == 0 {
+            return;
+        }
+        out.push_str(if use_and { " and " } else { " " });
+    }
+    push_tens_ones(out, tens, ones, &TEENS, &TENS, &ONES);
+}
 
-    let tens_ones = if tens == 1 {
-        TEENS[ones].to_string()
+/// Appends a 0-99 value given as its digits, from the word tables of one
+/// form: a compound is always the cardinal tens word, a hyphen, then `units`
+/// ("twenty-one", "twenty-first").
+fn push_tens_ones(
+    out: &mut String,
+    tens: usize,
+    ones: usize,
+    teens: &[&str; 10],
+    round_tens: &[&str; 10],
+    units: &[&str; 10],
+) {
+    if tens == 1 {
+        out.push_str(teens[ones]);
     } else if tens >= 2 {
         if ones > 0 {
-            format!("{}-{}", TENS[tens], ONES[ones])
+            out.push_str(TENS[tens]);
+            out.push('-');
+            out.push_str(units[ones]);
         } else {
-            TENS[tens].to_string()
+            out.push_str(round_tens[tens]);
         }
     } else if ones > 0 {
-        ONES[ones].to_string()
-    } else {
-        String::new()
-    };
-
-    if hundreds > 0 {
-        if tens_ones.is_empty() {
-            (format!("{} {HUNDRED}", ONES[hundreds]), true)
-        } else {
-            let connector = if use_and { " and " } else { " " };
-            (
-                format!("{} {HUNDRED}{connector}{tens_ones}", ONES[hundreds]),
-                true,
-            )
-        }
-    } else {
-        (tens_ones, false)
+        out.push_str(units[ones]);
     }
 }
 
@@ -160,53 +166,60 @@ fn build_segment(n: u32, use_and: bool) -> (String, bool) {
 // Cardinal
 // ============================================================================
 
-/// Words for a non-negative integer.
-fn integer_to_words(n: &BigUint, hundred_pairing: bool, use_and: bool) -> String {
+/// Appends the words for a non-negative integer.
+fn push_integer(out: &mut String, n: &BigUint, hundred_pairing: bool, use_and: bool) {
     if n.is_zero() {
-        return ZERO.to_string();
+        out.push_str(ZERO);
+        return;
     }
 
     if let Some(small) = n.to_u64() {
         if small < 1000 {
-            return build_segment(small as u32, use_and).0;
+            push_segment(out, small as u32, use_and);
+            return;
         }
 
         // Hundred-pairing: 1100-9999 → "eleven hundred" ... "ninety-nine hundred ninety-nine".
         if hundred_pairing && (1100..=9999).contains(&small) {
             let high = (small / 100) as u32;
             let low = (small % 100) as u32;
-            let mut result = format!("{} {HUNDRED}", build_segment(high, use_and).0);
+            push_segment(out, high, use_and);
+            out.push(' ');
+            out.push_str(HUNDRED);
             if low > 0 {
                 if use_and {
-                    result.push_str(" and");
+                    out.push_str(" and");
                 }
-                result.push(' ');
-                result.push_str(&build_segment(low, use_and).0);
+                out.push(' ');
+                push_segment(out, low, use_and);
             }
-            return result;
+            return;
         }
 
         if small < 1_000_000 {
             let thousands = (small / 1000) as u32;
             let remainder = (small % 1000) as u32;
-            let mut result = format!("{} {}", build_segment(thousands, use_and).0, SCALES[0]);
+            push_segment(out, thousands, use_and);
+            out.push(' ');
+            out.push_str(SCALES[0]);
             if remainder > 0 {
-                let (word, has_hundred) = build_segment(remainder, use_and);
-                if use_and && !has_hundred {
-                    result.push_str(" and");
+                // "and" only before a remainder without a hundreds place.
+                if use_and && remainder < 100 {
+                    out.push_str(" and");
                 }
-                result.push(' ');
-                result.push_str(&word);
+                out.push(' ');
+                push_segment(out, remainder, use_and);
             }
-            return result;
+            return;
         }
     }
 
-    build_large_number_words(n, use_and)
+    push_large_number(out, n, use_and);
 }
 
-/// Words for a number of one million or more, by 3-digit scale segments.
-fn build_large_number_words(n: &BigUint, use_and: bool) -> String {
+/// Appends the words for a number of one million or more, by 3-digit scale
+/// segments.
+fn push_large_number(out: &mut String, n: &BigUint, use_and: bool) {
     let segments = split_groups(n, 1000);
     // The lowest non-zero segment is the one an "and" may precede.
     let first_non_zero = if use_and {
@@ -215,55 +228,48 @@ fn build_large_number_words(n: &BigUint, use_and: bool) -> String {
         None
     };
 
-    let mut result = String::new();
+    let start = out.len();
     let mut prev_was_scale = false;
     for (i, &segment) in segments.iter().enumerate().rev() {
         if segment == 0 {
             continue;
         }
-        let (word, has_hundred) = build_segment(segment, use_and);
         let is_last = first_non_zero == Some(i);
-        if use_and && !result.is_empty() && is_last && prev_was_scale && !has_hundred {
-            result.push_str(" and");
+        let has_hundred = segment >= 100;
+        if use_and && out.len() > start && is_last && prev_was_scale && !has_hundred {
+            out.push_str(" and");
         }
-        if !result.is_empty() {
-            result.push(' ');
+        if out.len() > start {
+            out.push(' ');
         }
-        result.push_str(&word);
+        push_segment(out, segment, use_and);
         if i > 0 {
-            result.push(' ');
-            result.push_str(SCALES[i - 1]);
+            out.push(' ');
+            out.push_str(SCALES[i - 1]);
             prev_was_scale = true;
         } else {
             prev_was_scale = false;
         }
     }
-    result
 }
 
-/// Words for the digits after the decimal point: leading zeros one by one,
-/// then the rest as a single number.
-fn decimal_part_to_words(decimal: &str, use_and: bool) -> String {
-    let mut result = String::new();
+/// Appends the words for the digits after the decimal point: leading zeros
+/// one by one, then the rest as a single number.
+fn push_decimal_part(out: &mut String, decimal: &str, use_and: bool) {
     let zeros = decimal.bytes().take_while(|&b| b == b'0').count();
-    for _ in 0..zeros {
-        if !result.is_empty() {
-            result.push(' ');
+    for i in 0..zeros {
+        if i > 0 {
+            out.push(' ');
         }
-        result.push_str(ZERO);
+        out.push_str(ZERO);
     }
     let remainder = &decimal[zeros..];
     if !remainder.is_empty() {
-        if !result.is_empty() {
-            result.push(' ');
+        if zeros > 0 {
+            out.push(' ');
         }
-        result.push_str(&integer_to_words(
-            &digits_to_biguint(remainder),
-            false,
-            use_and,
-        ));
+        push_integer(out, &digits_to_biguint(remainder), false, use_and);
     }
-    result
 }
 
 options! {
@@ -315,21 +321,22 @@ pub fn to_cardinal_with<'a>(
     // via the scale builder, so both must clear the ceiling.
     CARDINAL_MAX.check(&number.integer, number.fraction.as_deref())?;
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     if number.negative {
         result.push_str(NEGATIVE);
         result.push(' ');
     }
-    result.push_str(&integer_to_words(
+    push_integer(
+        &mut result,
         &number.integer,
         options.hundred_pairing,
         options.and,
-    ));
+    );
     if let Some(fraction) = &number.fraction {
         result.push(' ');
         result.push_str(DECIMAL_SEP);
         result.push(' ');
-        result.push_str(&decimal_part_to_words(fraction, options.and));
+        push_decimal_part(&mut result, fraction, options.and);
     }
     Ok(result)
 }
@@ -338,93 +345,86 @@ pub fn to_cardinal_with<'a>(
 // Ordinal
 // ============================================================================
 
-/// Ordinal words for a 0-999 segment: "first", "twenty-third", "one hundred forty-fifth".
-fn build_ordinal_segment(n: u32) -> String {
+/// Appends the ordinal words for a 1-999 segment: "first", "twenty-third",
+/// "one hundred forty-fifth".
+fn push_ordinal_segment(out: &mut String, n: u32) {
     let ones = (n % 10) as usize;
     let tens = ((n / 10) % 10) as usize;
     let hundreds = (n / 100) as usize;
-
-    let tens_ones = if tens == 1 {
-        ORDINAL_TEENS[ones].to_string()
-    } else if tens >= 2 {
-        if ones > 0 {
-            format!("{}-{}", TENS[tens], ORDINAL_ONES[ones])
-        } else {
-            ORDINAL_TENS[tens].to_string()
-        }
-    } else if ones > 0 {
-        ORDINAL_ONES[ones].to_string()
-    } else {
-        String::new()
-    };
-
     if hundreds > 0 {
-        if tens_ones.is_empty() {
-            format!("{} hundredth", ONES[hundreds])
-        } else {
-            format!("{} {HUNDRED} {tens_ones}", ONES[hundreds])
+        out.push_str(ONES[hundreds]);
+        if tens == 0 && ones == 0 {
+            out.push_str(" hundredth");
+            return;
         }
-    } else {
-        tens_ones
+        out.push(' ');
+        out.push_str(HUNDRED);
+        out.push(' ');
     }
+    push_tens_ones(
+        out,
+        tens,
+        ones,
+        &ORDINAL_TEENS,
+        &ORDINAL_TENS,
+        &ORDINAL_ONES,
+    );
 }
 
 /// Ordinal words for a positive integer.
 fn integer_to_ordinal(n: &BigUint) -> String {
+    let mut out = crate::text::words();
     if let Some(small) = n.to_u64() {
         if small < 1000 {
-            return build_ordinal_segment(small as u32);
+            push_ordinal_segment(&mut out, small as u32);
+            return out;
         }
         if small < 1_000_000 {
             let thousands = (small / 1000) as u32;
             let remainder = (small % 1000) as u32;
-            let thousands_word = build_segment(thousands, false).0;
+            push_segment(&mut out, thousands, false);
+            out.push(' ');
+            out.push_str(SCALES[0]);
             if remainder == 0 {
-                return format!("{thousands_word} {}th", SCALES[0]);
+                out.push_str("th");
+            } else {
+                out.push(' ');
+                push_ordinal_segment(&mut out, remainder);
             }
-            return format!(
-                "{thousands_word} {} {}",
-                SCALES[0],
-                build_ordinal_segment(remainder)
-            );
+            return out;
         }
     }
-    build_large_ordinal(n)
+    push_large_ordinal(&mut out, n);
+    out
 }
 
-/// Ordinal words for one million or more: cardinal segments, then the lowest
-/// non-zero segment in ordinal form.
-fn build_large_ordinal(n: &BigUint) -> String {
+/// Appends the ordinal words for one million or more: cardinal segments, then
+/// the lowest non-zero segment in ordinal form.
+fn push_large_ordinal(out: &mut String, n: &BigUint) {
     let segments = split_groups(n, 1000);
     let lowest_non_zero = segments.iter().position(|&s| s != 0).unwrap_or(0);
 
-    let mut result = String::new();
+    let start = out.len();
     for (i, &segment) in segments.iter().enumerate().rev() {
         if segment == 0 {
             continue;
         }
-        if !result.is_empty() {
-            result.push(' ');
+        if out.len() > start {
+            out.push(' ');
         }
-        if i == lowest_non_zero {
-            if i == 0 {
-                result.push_str(&build_ordinal_segment(segment));
-            } else {
-                result.push_str(&format!(
-                    "{} {}th",
-                    build_segment(segment, false).0,
-                    SCALES[i - 1]
-                ));
-            }
+        if i == lowest_non_zero && i == 0 {
+            push_ordinal_segment(out, segment);
         } else {
-            result.push_str(&build_segment(segment, false).0);
+            push_segment(out, segment, false);
             if i > 0 {
-                result.push(' ');
-                result.push_str(SCALES[i - 1]);
+                out.push(' ');
+                out.push_str(SCALES[i - 1]);
+                if i == lowest_non_zero {
+                    out.push_str("th");
+                }
             }
         }
     }
-    result
 }
 
 /// Spells a positive integer as an American English ordinal.
@@ -507,7 +507,7 @@ pub fn to_currency_with<'a>(
     CURRENCY_MAX.check(&money.major, None)?;
     assert_minor_unit(money.minor, options.currency)?;
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     if money.negative {
         result.push_str(NEGATIVE);
         result.push(' ');
@@ -515,7 +515,7 @@ pub fn to_currency_with<'a>(
     // Invariable nouns (taka, ringgit, naira, rand) have a single form, which
     // `major_at` serves for every count.
     if !money.major.is_zero() || money.minor == 0 {
-        result.push_str(&integer_to_words(&money.major, false, false));
+        push_integer(&mut result, &money.major, false, false);
         result.push(' ');
         result.push_str(words.major_at(if money.major.is_one() { 0 } else { 1 }));
     }
@@ -523,7 +523,8 @@ pub fn to_currency_with<'a>(
         if !money.major.is_zero() {
             result.push_str(if options.and { " and " } else { " " });
         }
-        result.push_str(&integer_to_words(&BigUint::from(money.minor), false, false));
+        // Minor units are below 1000 (at most three digits).
+        push_segment(&mut result, money.minor, false);
         result.push(' ');
         result.push_str(words.minor_at(if money.minor == 1 { 0 } else { 1 }));
     }

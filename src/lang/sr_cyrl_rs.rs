@@ -308,7 +308,7 @@ fn build_large_number_words(n: &BigUint, gender: Gender) -> String {
             let scale_word = SCALE_FORMS[scale_index - 1][plural_index(segment)];
             // -arda scale words (хиљада, милијарда, ...) are feminine; -ion words masculine
             let segment_word = build_segment(segment, scale_gender(scale_index));
-            parts.push(format!("{segment_word} {scale_word}"));
+            parts.push(cat!(segment_word, " ", scale_word));
         }
     }
 
@@ -317,7 +317,7 @@ fn build_large_number_words(n: &BigUint, gender: Gender) -> String {
 
 /// Words for the digits after the decimal point.
 fn decimal_part_to_words(decimal: &str, gender: Gender) -> String {
-    let mut result = String::new();
+    let mut result = crate::text::words();
     let zeros = decimal.bytes().take_while(|&b| b == b'0').count();
     for _ in 0..zeros {
         if !result.is_empty() {
@@ -383,12 +383,12 @@ pub fn to_cardinal_with<'a>(
     // the scale builder, so both must clear the ceiling.
     CARDINAL_MAX.check(&number.integer, number.fraction.as_deref())?;
 
-    let mut result = String::new();
+    // The words become the result; a sign, when present, is put in front.
+    let mut result = integer_to_words(&number.integer, options.gender);
     if number.negative {
-        result.push_str(NEGATIVE);
-        result.push(' ');
+        result.insert(0, ' ');
+        result.insert_str(0, NEGATIVE);
     }
-    result.push_str(&integer_to_words(&number.integer, options.gender));
     if let Some(fraction) = &number.fraction {
         result.push(' ');
         result.push_str(DECIMAL_SEP);
@@ -429,7 +429,7 @@ fn build_ordinal_tens_ones(n: u32) -> String {
     }
 
     // Compound: двадесет први, тридесет други, etc.
-    format!("{} {}", TENS[tens_digit], ORDINAL_ONES[ones_digit])
+    cat!(TENS[tens_digit], " ", ORDINAL_ONES[ones_digit])
 }
 
 /// Ordinal words for a 1-999 segment when it is the final (ordinal) part:
@@ -447,9 +447,9 @@ fn build_ordinal_segment(n: u32) -> String {
         return ORDINAL_HUNDREDS[hundreds_digit].to_string();
     }
 
-    format!(
-        "{} {}",
+    cat!(
         HUNDREDS[hundreds_digit],
+        " ",
         build_ordinal_tens_ones(remainder)
     )
 }
@@ -474,9 +474,9 @@ fn integer_to_ordinal(n: &BigUint) -> String {
                     return ORDINAL_SCALES[0].to_string();
                 }
                 // Use cardinal segment + ordinal scale
-                return format!(
-                    "{} {}",
+                return cat!(
                     build_segment(thousands, Gender::Feminine),
+                    " ",
                     ORDINAL_SCALES[0]
                 );
             }
@@ -484,8 +484,11 @@ fn integer_to_ordinal(n: &BigUint) -> String {
             // Has remainder: cardinal thousands + ordinal remainder
             let thousands_word = build_segment(thousands, Gender::Feminine);
             let scale_word = SCALE_FORMS[0][plural_index(thousands)];
-            return format!(
-                "{thousands_word} {scale_word} {}",
+            return cat!(
+                thousands_word,
+                " ",
+                scale_word,
+                " ",
                 build_ordinal_segment(remainder)
             );
         }
@@ -517,16 +520,13 @@ fn build_large_ordinal(n: &BigUint) -> String {
             } else {
                 // feminine at -arda scales (хиљада, милијарда, ...)
                 let segment_word = build_segment(segment, scale_gender(scale_index));
-                parts.push(format!(
-                    "{segment_word} {}",
-                    ORDINAL_SCALES[scale_index - 1]
-                ));
+                parts.push(cat!(segment_word, " ", ORDINAL_SCALES[scale_index - 1]));
             }
         } else {
             // Not the final segment: use cardinal
             let scale_word = SCALE_FORMS[scale_index - 1][plural_index(segment)];
             let segment_word = build_segment(segment, scale_gender(scale_index));
-            parts.push(format!("{segment_word} {scale_word}"));
+            parts.push(cat!(segment_word, " ", scale_word));
         }
     }
 
@@ -616,7 +616,7 @@ pub fn to_currency_with<'a>(
     let major_gender = words.major_gender.unwrap_or(Gender::Masculine);
     let minor_gender = words.minor_gender.unwrap_or(Gender::Feminine);
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     if money.negative {
         result.push_str(NEGATIVE);
         result.push(' ');
