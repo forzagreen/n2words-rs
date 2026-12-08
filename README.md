@@ -196,13 +196,22 @@ in a pipe doesn't stop the rest.
 
 ## Performance
 
-Compared with the JavaScript library on the same inputs, the `n2words` CLI
-starts in about 2 ms instead of about 48 ms (21× faster), spells a million
-numbers from stdin 2.2× faster, and stays under 3 MiB of memory where Node.js
-uses 49 to 87 MiB. As a library the two are close once V8 has warmed up: Rust
-is 1.11× faster on average, from 2.75× faster (Chinese) to about 2× slower
-(small English cardinals). [docs/benchmarks.md](docs/benchmarks.md) has the
-full results, the method, and how to rerun them.
+Against the JavaScript library on the same inputs, the library is 2.3× faster
+on average (1.6× to 3.3× across languages), and the `n2words` CLI spells a
+million numbers 9.4× faster, starts 23× faster and uses up to 29× less memory.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/bench-cli-dark.svg">
+  <img alt="Time to spell 1,000,000 numbers with the CLI: n2words (Rust) 0.23s, n2words (JavaScript) 2.1s" src="docs/assets/bench-cli.svg" width="720">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/bench-library-dark.svg">
+  <img alt="Library speed-up of Rust over JavaScript per workload, from 3.3× (zh-Hans-CN cardinal) to 1.6× (ja-JP cardinal); JavaScript = 1×" src="docs/assets/bench-library.svg" width="720">
+</picture>
+
+[docs/benchmarks.md](docs/benchmarks.md) has the full results, the method, and
+how to rerun them.
 
 ## Supported languages
 

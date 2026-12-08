@@ -3,7 +3,10 @@
  * Benchmarks n2words (Rust, this crate) against n2words (JavaScript, npm) and
  * prints a Markdown report.
  *
- *   (cd benches/js && npm ci) && node benches/compare.mjs
+ *   (cd benches/js && npm ci) && node benches/compare.mjs [--charts [dir]]
+ *
+ * With --charts it also saves the results (benchmarks.json) and draws the
+ * charts (see charts.mjs) into `dir`, docs/assets by default.
  *
  * Three views:
  * 1. Library throughput: `cargo bench --bench vs_js` and `benches/js/bench.mjs`
@@ -17,10 +20,11 @@
  */
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { closeSync, existsSync, mkdtempSync, openSync, readFileSync, rmSync } from 'node:fs'
-import { join } from 'node:path'
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import os from 'node:os'
 import { fileURLToPath } from 'node:url'
+import { writeCharts } from './charts.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const jsDir = join(root, 'benches/js')
@@ -123,42 +127,64 @@ const mem = {
 }
 rmSync(tmp, { recursive: true })
 
-// Report ---------------------------------------------------------------------
+// Results --------------------------------------------------------------------
 const rustVersion = execFileSync('rustc', ['--version'], { encoding: 'utf8' }).trim()
 const jsVersion = JSON.parse(execFileSync(process.execPath, ['-p', 'JSON.stringify(require("./node_modules/n2words/package.json").version)'], { cwd: jsDir, encoding: 'utf8' }))
-const crateVersion = /^version = "(.+)"/m.exec(execFileSync('cargo', ['pkgid'], { cwd: root, encoding: 'utf8' }).replace(/.*[#@]/, 'version = "').trim() + '"')[1]
-const cpu = os.cpus()[0]?.model.trim() ?? 'unknown CPU'
+const crateVersion = /^version = "(.+)"/m.exec(readFileSync(join(root, 'Cargo.toml'), 'utf8'))[1]
 
+const results = {
+  machine: `${os.cpus()[0]?.model.trim() ?? 'unknown CPU'}, ${os.cpus().length} cores, ${os.platform()} ${os.release()}`,
+  rust: `n2words ${crateVersion}, ${rustVersion}`,
+  js: `n2words ${jsVersion}, Node.js ${process.version}`,
+  bulk: BULK,
+  library: rust.map(r => {
+    const j = js.find(x => x.name === r.name)
+    return { name: r.name, ops: r.ops, rustNs: r.ns, jsNs: j.ns, same: j.digest === r.digest }
+  }),
+  cli: {
+    startup: { rust: start.rust.ms, js: start.js.ms, same: start.rust.out === start.js.out },
+    bulk: { rust: many.rust.ms, js: many.js.ms, same: many.rust.out === many.js.out },
+    memory: mem.bulkRust == null ? null : { rust: mem.bulkRust, js: mem.bulkJs, oneRust: mem.startRust, oneJs: mem.startJs }
+  }
+}
+
+// Report -----------------------------------------------------------------------
 const out = []
-out.push(`Machine: ${cpu}, ${os.cpus().length} cores, ${os.platform()} ${os.release()}`)
-out.push(`Rust: n2words ${crateVersion}, ${rustVersion}. JavaScript: n2words ${jsVersion}, Node.js ${process.version}.`)
+out.push(`Machine: ${results.machine}`)
+out.push(`Rust: ${results.rust}. JavaScript: ${results.js}.`)
 out.push('')
 out.push('### Library throughput (in-process, warmed up, fastest of 21 samples)')
 out.push('')
 out.push('| Workload | Calls | JavaScript ns/call | Rust ns/call | Rust speed-up | Same words |')
 out.push('| --- | ---: | ---: | ---: | ---: | :---: |')
-let mismatched = false
-for (const r of rust) {
-  const j = js.find(x => x.name === r.name)
-  const same = j.digest === r.digest
-  mismatched ||= !same
-  out.push(`| ${r.name} | ${fmt(r.ops)} | ${fmt(j.ns, 1)} | ${fmt(r.ns, 1)} | ${ratio(j.ns, r.ns)} | ${same ? 'yes' : 'no¹'} |`)
+for (const r of results.library) {
+  out.push(`| ${r.name} | ${fmt(r.ops)} | ${fmt(r.jsNs, 1)} | ${fmt(r.rustNs, 1)} | ${ratio(r.jsNs, r.rustNs)} | ${r.same ? 'yes' : 'no¹'} |`)
 }
-const geo = Math.exp(rust.reduce((s, r) => s + Math.log(js.find(x => x.name === r.name).ns / r.ns), 0) / rust.length)
+const geo = Math.exp(results.library.reduce((s, r) => s + Math.log(r.jsNs / r.rustNs), 0) / results.library.length)
 out.push(`| **Geometric mean** | | | | **${geo.toFixed(2)}×** | |`)
-if (mismatched) {
+if (results.library.some(r => !r.same)) {
   out.push('')
   out.push('¹ The fixtures in this repository carry corrections newer than the npm release benchmarked, so a few outputs differ.')
 }
+const { startup: up, bulk: piped, memory } = results.cli
 out.push('')
 out.push('### Command-line tool')
 out.push('')
-out.push('| Task | JavaScript | Rust | Rust speed-up | Same output |')
+out.push('| Task | JavaScript | Rust | Rust advantage | Same output |')
 out.push('| --- | ---: | ---: | ---: | :---: |')
-out.push(`| \`n2words 42 -l en-US\` (one start-up) | ${fmt(start.js.ms, 1)} ms | ${fmt(start.rust.ms, 1)} ms | ${ratio(start.js.ms, start.rust.ms)} | ${start.js.out === start.rust.out ? 'yes' : 'no'} |`)
-out.push(`| ${fmt(BULK)} values through stdin | ${fmt(many.js.ms)} ms | ${fmt(many.rust.ms)} ms | ${ratio(many.js.ms, many.rust.ms)} | ${many.js.out === many.rust.out ? 'yes' : 'no'} |`)
-if (mem.startRust != null) {
-  out.push(`| Peak memory, one value | ${fmt(mem.startJs, 1)} MiB | ${fmt(mem.startRust, 1)} MiB | ${ratio(mem.startJs, mem.startRust)} less | |`)
-  out.push(`| Peak memory, ${fmt(BULK)} values | ${fmt(mem.bulkJs, 1)} MiB | ${fmt(mem.bulkRust, 1)} MiB | ${ratio(mem.bulkJs, mem.bulkRust)} less | |`)
+out.push(`| \`n2words 42 -l en-US\` (one start-up) | ${fmt(up.js, 1)} ms | ${fmt(up.rust, 1)} ms | ${ratio(up.js, up.rust)} faster | ${up.same ? 'yes' : 'no'} |`)
+out.push(`| ${fmt(BULK)} values through stdin | ${fmt(piped.js)} ms | ${fmt(piped.rust)} ms | ${ratio(piped.js, piped.rust)} faster | ${piped.same ? 'yes' : 'no'} |`)
+if (memory) {
+  out.push(`| Peak memory, one value | ${fmt(memory.oneJs, 1)} MiB | ${fmt(memory.oneRust, 1)} MiB | ${ratio(memory.oneJs, memory.oneRust)} less | |`)
+  out.push(`| Peak memory, ${fmt(BULK)} values | ${fmt(memory.js, 1)} MiB | ${fmt(memory.rust, 1)} MiB | ${ratio(memory.js, memory.rust)} less | |`)
 }
 console.log(out.join('\n'))
+
+// Charts -----------------------------------------------------------------------
+const chartsAt = process.argv.indexOf('--charts')
+if (chartsAt !== -1) {
+  const dir = resolve(process.argv[chartsAt + 1] ?? join(root, 'docs/assets'))
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, 'benchmarks.json'), JSON.stringify(results, null, 2) + '\n')
+  for (const file of writeCharts(results, dir)) log(`wrote ${file}`)
+}

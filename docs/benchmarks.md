@@ -6,16 +6,22 @@ inputs, so the comparison is only about speed and memory.
 
 ## Summary
 
-- **The command-line tool is where Rust helps most.** It starts in about 2 ms
-  instead of about 48 ms (21× faster), spells a million numbers piped through
-  stdin 2.2× faster, and stays under 3 MiB of memory where Node.js uses 49 to
-  87 MiB (19 to 33× less).
-- **As a library, the two are close.** After V8 has warmed up, Rust is 1.11×
-  faster on the geometric mean of the workloads below, with a wide spread:
-  2.75× faster on Chinese, 1.83× on the full mixed fixture set, but about 2×
-  *slower* on small English cardinals and ordinals. V8 handles the short-lived
-  strings and integers these conversions create very efficiently, and the port
-  keeps the JavaScript library's structure, which allocates freely.
+- **The library is 2.3× faster** on the geometric mean of the workloads below,
+  and faster on every one of them: from 1.6× (Japanese) to 3.3× (Chinese), and
+  2.4× on the full mixed set of 14,767 fixture cases across all 72 locales.
+- **The command-line tool is 9.4× faster on a million numbers**, starts in
+  2.4 ms instead of 56 ms (23×), and stays under 3 MiB of memory where Node.js
+  uses 49 to 86 MiB (18 to 29× less).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/bench-cli-dark.svg">
+  <img alt="Time to spell 1,000,000 numbers with the CLI: n2words (Rust) 0.23s, n2words (JavaScript) 2.1s" src="assets/bench-cli.svg" width="720">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/bench-library-dark.svg">
+  <img alt="Library speed-up of Rust over JavaScript per workload, from 3.3× (zh-Hans-CN cardinal) to 1.6× (ja-JP cardinal); JavaScript = 1×" src="assets/bench-library.svg" width="720">
+</picture>
 
 ## Results
 
@@ -29,18 +35,18 @@ a speed-up above 1× means Rust is faster.
 
 | Workload | Calls | JavaScript ns/call | Rust ns/call | Rust speed-up | Same words |
 | --- | ---: | ---: | ---: | ---: | :---: |
-| en-US cardinal 0..10k | 10,000 | 124.9 | 229.4 | **0.54×** | yes |
-| en-US cardinal, 13-30 digit strings | 1,000 | 1,554.7 | 1,533.4 | **1.01×** | yes |
-| en-US ordinal 1..10k | 10,000 | 108.6 | 233.1 | **0.47×** | yes |
-| en-US currency 0.00..99.99 | 10,000 | 445.9 | 333.5 | **1.34×** | yes |
-| fr-FR cardinal 0..10k | 10,000 | 241.8 | 224.4 | **1.08×** | yes |
-| de-DE cardinal 0..10k | 10,000 | 93.9 | 133.9 | **0.70×** | yes |
-| ru-RU cardinal 0..10k | 10,000 | 259.0 | 172.5 | **1.50×** | yes |
-| ar-SA cardinal 0..10k | 10,000 | 503.5 | 448.7 | **1.12×** | yes |
-| ja-JP cardinal 0..10k | 10,000 | 112.9 | 82.6 | **1.37×** | yes |
-| zh-Hans-CN cardinal 0..10k | 10,000 | 256.2 | 93.1 | **2.75×** | yes |
-| all fixtures (72 locales, 3 forms) | 14,767 | 474.0 | 259.1 | **1.83×** | no¹ |
-| **Geometric mean** | | | | **1.11×** | |
+| en-US cardinal 0..10k | 10,000 | 139.6 | 45.8 | **3.05×** | yes |
+| en-US cardinal, 13-30 digit strings | 1,000 | 1,486.3 | 554.4 | **2.68×** | yes |
+| en-US ordinal 1..10k | 10,000 | 108.2 | 46.5 | **2.33×** | yes |
+| en-US currency 0.00..99.99 | 10,000 | 478.0 | 216.0 | **2.21×** | yes |
+| fr-FR cardinal 0..10k | 10,000 | 251.3 | 82.1 | **3.06×** | yes |
+| de-DE cardinal 0..10k | 10,000 | 94.7 | 49.5 | **1.91×** | yes |
+| ru-RU cardinal 0..10k | 10,000 | 263.1 | 138.4 | **1.90×** | yes |
+| ar-SA cardinal 0..10k | 10,000 | 515.7 | 313.4 | **1.65×** | yes |
+| ja-JP cardinal 0..10k | 10,000 | 90.5 | 56.4 | **1.60×** | yes |
+| zh-Hans-CN cardinal 0..10k | 10,000 | 193.5 | 59.2 | **3.27×** | yes |
+| all fixtures (72 locales, 3 forms) | 14,767 | 435.4 | 179.3 | **2.43×** | no¹ |
+| **Geometric mean** | | | | **2.31×** | |
 
 ¹ The fixtures in this repository carry corrections newer than the npm
 release (Turkish and Azerbaijani ordinals, Serbian hundreds, ...), so 148 of
@@ -51,12 +57,45 @@ the 14,767 outputs differ. The time per call is unaffected.
 Both CLIs take the same flags. Output goes to a file, as in
 `seq 1 1000000 | n2words -l en-US > out.txt`.
 
-| Task | JavaScript | Rust | Rust speed-up | Same output |
+| Task | JavaScript | Rust | Rust advantage | Same output |
 | --- | ---: | ---: | ---: | :---: |
-| `n2words 42 -l en-US` (one start-up) | 47.7 ms | 2.2 ms | **21.32×** | yes |
-| 1,000,000 values through stdin | 2,266 ms | 1,016 ms | **2.23×** | yes |
-| Peak memory, one value | 48.9 MiB | 2.5 MiB | **19.30×** less | |
-| Peak memory, 1,000,000 values | 86.8 MiB | 2.7 MiB | **32.55×** less | |
+| `n2words 42 -l en-US` (one start-up) | 55.7 ms | 2.4 ms | **23.19×** faster | yes |
+| 1,000,000 values through stdin | 2,124 ms | 226 ms | **9.42×** faster | yes |
+| Peak memory, one value | 48.5 MiB | 2.7 MiB | **18.05×** less | |
+| Peak memory, 1,000,000 values | 86.2 MiB | 2.9 MiB | **29.43×** less | |
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/bench-startup-dark.svg">
+  <img alt="CLI start-up time: n2words (Rust) 2.4ms, n2words (JavaScript) 55.7ms" src="assets/bench-startup.svg" width="720">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/bench-memory-dark.svg">
+  <img alt="CLI peak memory over 1,000,000 numbers: n2words (Rust) 2.9 MiB, n2words (JavaScript) 86.2 MiB" src="assets/bench-memory.svg" width="720">
+</picture>
+
+## Where the speed comes from
+
+A straight port of the JavaScript code was *slower* than V8 on the simplest
+workloads (about 2× on small English numbers), because it built words the
+JavaScript way: many short-lived strings. V8 allocates those almost for free;
+in Rust each one is a trip to the allocator. Three changes fixed that, with no
+change to any output:
+
+- **No `format!` on the hot path.** Joining words with `format!` went through
+  the formatting machinery and grew its buffer several times, which cost more
+  than the conversion itself. The crate-internal `cat!` macro joins the pieces
+  into one string allocated at its exact length.
+- **One buffer per result.** Builders start with room for a typical result
+  instead of growing from empty, the cardinal result is built in the buffer
+  that spelled the number instead of being copied into a second one, and the
+  English, French and German segment builders append to the caller's buffer
+  instead of returning their own strings. Arabic keeps its fixed words
+  borrowed (`Cow`) instead of copying each one.
+- **A buffered CLI.** The CLI wrote each line straight to stdout. It now
+  buffers its output and flushes whenever its input runs dry, so a million
+  values take a few large writes, while a program that feeds it one value at a
+  time still gets each answer at once.
 
 ## Method
 
@@ -87,10 +126,18 @@ You need a Rust toolchain and Node.js 22 or newer.
 
 ```bash
 (cd benches/js && npm ci)
-node benches/compare.mjs
+node benches/compare.mjs --charts
 ```
 
-This prints the tables above as Markdown. Each half also runs on its own:
+This prints the tables above as Markdown and, with `--charts`, saves the
+results to `docs/assets/benchmarks.json` and redraws the charts. To redraw the
+charts from saved results without re-running the benchmark:
+
+```bash
+node benches/charts.mjs
+```
+
+Each half of the library benchmark also runs on its own:
 
 ```bash
 cargo bench --bench vs_js

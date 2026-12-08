@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="102" viewBox="0 0 720 102" role="img" aria-labelledby="cli-start-up-time-n2words-42-lower-is-better--t cli-start-up-time-n2words-42-lower-is-better--d" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Helvetica, Arial, sans-serif">
+<title id="cli-start-up-time-n2words-42-lower-is-better--t">CLI start-up time, n2words 42 (lower is better)</title>
+<desc id="cli-start-up-time-n2words-42-lower-is-better--d">n2words (Rust): 2.4ms; n2words (JavaScript): 55.7ms</desc>
+<line x1="190" y1="6" x2="190" y2="74" stroke="#57606a" stroke-width="1"/>
+<text x="190" y="92" text-anchor="middle" font-size="12" fill="#9c9c9c">0ms</text>
+<line x1="342.66666666666663" y1="6" x2="342.66666666666663" y2="74" stroke="#30363d" stroke-width="1"/>
+<text x="342.66666666666663" y="92" text-anchor="middle" font-size="12" fill="#9c9c9c">20ms</text>
+<line x1="495.3333333333333" y1="6" x2="495.3333333333333" y2="74" stroke="#30363d" stroke-width="1"/>
+<text x="495.3333333333333" y="92" text-anchor="middle" font-size="12" fill="#9c9c9c">40ms</text>
+<line x1="648" y1="6" x2="648" y2="74" stroke="#30363d" stroke-width="1"/>
+<text x="648" y="92" text-anchor="middle" font-size="12" fill="#9c9c9c">60ms</text>
+<g><title>n2words (Rust): 2.4ms</title>
+<text x="178" y="23" dy="0.35em" text-anchor="end" font-size="14" fill="#efefef" font-weight="700">n2words (Rust)</text>
+<path d="M190 12h14.331274433333334a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-14.331274433333334z" fill="#9887ef"/>
+<text x="216.33127443333333" y="23" dy="0.35em" font-size="13" fill="#efefef" font-weight="700">2.4ms</text>
+</g>
+<g><title>n2words (JavaScript): 55.7ms</title>
+<text x="178" y="57" dy="0.35em" text-anchor="end" font-size="14" fill="#9c9c9c">n2words (JavaScript)</text>
+<path d="M190 46h421.1180350333333a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-421.1180350333333z" fill="#9887ef"/>
+<text x="623.1180350333333" y="57" dy="0.35em" font-size="13" fill="#efefef">55.7ms</text>
+</g>
+</svg>

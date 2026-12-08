@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="426" viewBox="0 0 720 426" role="img" aria-labelledby="library-speed-up-of-rust-over-javascript-per-workload-higher-is-better--t library-speed-up-of-rust-over-javascript-per-workload-higher-is-better--d" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Helvetica, Arial, sans-serif">
+<title id="library-speed-up-of-rust-over-javascript-per-workload-higher-is-better--t">Library speed-up of Rust over JavaScript, per workload (higher is better)</title>
+<desc id="library-speed-up-of-rust-over-javascript-per-workload-higher-is-better--d">zh-Hans-CN cardinal 0..10k: 3.3×; fr-FR cardinal 0..10k: 3.1×; en-US cardinal 0..10k: 3.0×; en-US cardinal, 13-30 digit strings: 2.7×; all fixtures (72 locales, 3 forms): 2.4×; en-US ordinal 1..10k: 2.3×; en-US currency 0.00..99.99: 2.2×; de-DE cardinal 0..10k: 1.9×; ru-RU cardinal 0..10k: 1.9×; ar-SA cardinal 0..10k: 1.6×; ja-JP cardinal 0..10k: 1.6×</desc>
+<line x1="270" y1="6" x2="270" y2="380" stroke="#57606a" stroke-width="1"/>
+<text x="270" y="398" text-anchor="middle" font-size="12" fill="#9c9c9c">0×</text>
+<line x1="364.5" y1="6" x2="364.5" y2="380" stroke="#30363d" stroke-width="1"/>
+<text x="364.5" y="398" text-anchor="middle" font-size="12" fill="#9c9c9c">1×</text>
+<line x1="459" y1="6" x2="459" y2="380" stroke="#30363d" stroke-width="1"/>
+<text x="459" y="398" text-anchor="middle" font-size="12" fill="#9c9c9c">2×</text>
+<line x1="553.5" y1="6" x2="553.5" y2="380" stroke="#30363d" stroke-width="1"/>
+<text x="553.5" y="398" text-anchor="middle" font-size="12" fill="#9c9c9c">3×</text>
+<line x1="648" y1="6" x2="648" y2="380" stroke="#30363d" stroke-width="1"/>
+<text x="648" y="398" text-anchor="middle" font-size="12" fill="#9c9c9c">4×</text>
+<g><title>zh-Hans-CN cardinal 0..10k: 3.3×</title>
+<text x="258" y="23" dy="0.35em" text-anchor="end" font-size="14" fill="#9c9c9c">zh-Hans-CN cardinal 0..10k</text>
+<path d="M270 12h304.9152916178548a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-304.9152916178548z" fill="#9887ef"/>
+<text x="586.9152916178548" y="23" dy="0.35em" font-size="13" fill="#efefef">3.3×</text>
+</g>
+<g><title>fr-FR cardinal 0..10k: 3.1×</title>
+<text x="258" y="57" dy="0.35em" text-anchor="end" font-size="14" fill="#9c9c9c">fr-FR cardinal 0..10k</text>
+<path d="M270 46h285.38774784656994a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-285.38774784656994z" fill="#9887ef"/>
+<text x="567.3877478465699" y="57" dy="0.35em" font-size="13" fill="#efefef">3.1×</text>
+</g>
+<g><title>en-US cardinal 0..10k: 3.0×</title>
+<text x="258" y="91" dy="0.35em" text-anchor="end" font-size="14" fill="#9c9c9c">en-US cardinal 0..10k</text>
+<path d="M270 80h284.0901800120789a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-284.0901800120789z" fill="#9887ef"/>
+<text x="566.0901800120789" y="91" dy="0.35em" font-size="13" fill="#efefef">3.0×</text>
+</g>
+<g><title>en-US cardinal, 13-30 digit strings: 2.7×</title>
+<text x="258" y="125" dy="0.35em" text-anchor="end" font-size="14" fill="#9c9c9c">en-US cardinal, 13-30 digit strings</text>
+<path d="M270 114h249.36121351153793a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-249.36121351153793z" fill="#9887ef"/>
+<text x="531.3612135115379" y="125" dy="0.35em" font-size="13" fill="#efefef">2.7×</text>
+</g>
+<g><title>all fixtures (72 locales, 3 forms): 2.4×</title>
+<text x="258" y="159" dy="0.35em" text-anchor="end" font-size="14" fill="#9c9c9c">all fixtures (72 locales, 3 forms)</text>
+<path d="M270 148h225.41801162867637a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-225.41801162867637z" fill="#9887ef"/>
+<text x="507.41801162867637" y="159" dy="0.35em" font-size="13" fill="#efefef">2.4×</text>
+</g>
+<g><title>en-US ordinal 1..10k: 2.3×</title>
+<text x="258" y="193" dy="0.35em" text-anchor="end" font-size="14" fill="#9c9c9c">en-US ordinal 1..10k</text>
+<path d="M270 182h215.7274433573001a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-215.7274433573001z" fill="#9887ef"/>
+<text x="497.7274433573001" y="193" dy="0.35em" font-size="13" fill="#efefef">2.3×</text>
+</g>
+<g><title>en-US currency 0.00..99.99: 2.2×</title>
+<text x="258" y="227" dy="0.35em" text-anchor="end" font-size="14" fill="#9c9c9c">en-US currency 0.00..99.99</text>
+<path d="M270 216h205.13209572952383a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-205.13209572952383z" fill="#9887ef"/>
+<text x="487.1320957295238" y="227" dy="0.35em" font-size="13" fill="#efefef">2.2×</text>
+</g>
+<g><title>de-DE cardinal 0..10k: 1.9×</title>
+<text x="258" y="261" dy="0.35em" text-anchor="end" font-size="14" fill="#9c9c9c">de-DE cardinal 0..10k</text>
+<path d="M270 250h176.83851754804675a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-176.83851754804675z" fill="#9887ef"/>
+<text x="458.83851754804675" y="261" dy="0.35em" font-size="13" fill="#efefef">1.9×</text>
+</g>
+<g><title>ru-RU cardinal 0..10k: 1.9×</title>
+<text x="258" y="295" dy="0.35em" text-anchor="end" font-size="14" fill="#9c9c9c">ru-RU cardinal 0..10k</text>
+<path d="M270 284h175.69436355727737a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-175.69436355727737z" fill="#9887ef"/>
+<text x="457.69436355727737" y="295" dy="0.35em" font-size="13" fill="#efefef">1.9×</text>
+</g>
+<g><title>ar-SA cardinal 0..10k: 1.6×</title>
+<text x="258" y="329" dy="0.35em" text-anchor="end" font-size="14" fill="#9c9c9c">ar-SA cardinal 0..10k</text>
+<path d="M270 318h151.49493159534882a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-151.49493159534882z" fill="#9887ef"/>
+<text x="433.4949315953488" y="329" dy="0.35em" font-size="13" fill="#efefef">1.6×</text>
+</g>
+<g><title>ja-JP cardinal 0..10k: 1.6×</title>
+<text x="258" y="363" dy="0.35em" text-anchor="end" font-size="14" fill="#9c9c9c">ja-JP cardinal 0..10k</text>
+<path d="M270 352h147.57389412610894a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-147.57389412610894z" fill="#9887ef"/>
+<text x="429.57389412610894" y="363" dy="0.35em" font-size="13" fill="#efefef">1.6×</text>
+</g>
+<line x1="364.5" y1="6" x2="364.5" y2="380" stroke="#9c9c9c" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="364.5" y="418" text-anchor="middle" font-size="12" fill="#9c9c9c">JavaScript = 1×</text>
+</svg>

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="102" viewBox="0 0 720 102" role="img" aria-labelledby="cli-peak-memory-over-1-000-000-numbers-lower-is-better--t cli-peak-memory-over-1-000-000-numbers-lower-is-better--d" font-family="system-ui, -apple-system, &quot;Segoe UI&quot;, Helvetica, Arial, sans-serif">
+<title id="cli-peak-memory-over-1-000-000-numbers-lower-is-better--t">CLI peak memory over 1,000,000 numbers (lower is better)</title>
+<desc id="cli-peak-memory-over-1-000-000-numbers-lower-is-better--d">n2words (Rust): 2.9 MiB; n2words (JavaScript): 86.2 MiB</desc>
+<line x1="190" y1="6" x2="190" y2="74" stroke="#57606a" stroke-width="1"/>
+<text x="190" y="92" text-anchor="middle" font-size="12" fill="#9c9c9c">0 MiB</text>
+<line x1="281.6" y1="6" x2="281.6" y2="74" stroke="#30363d" stroke-width="1"/>
+<text x="281.6" y="92" text-anchor="middle" font-size="12" fill="#9c9c9c">20 MiB</text>
+<line x1="373.20000000000005" y1="6" x2="373.20000000000005" y2="74" stroke="#30363d" stroke-width="1"/>
+<text x="373.20000000000005" y="92" text-anchor="middle" font-size="12" fill="#9c9c9c">40 MiB</text>
+<line x1="464.8" y1="6" x2="464.8" y2="74" stroke="#30363d" stroke-width="1"/>
+<text x="464.8" y="92" text-anchor="middle" font-size="12" fill="#9c9c9c">60 MiB</text>
+<line x1="556.4000000000001" y1="6" x2="556.4000000000001" y2="74" stroke="#30363d" stroke-width="1"/>
+<text x="556.4000000000001" y="92" text-anchor="middle" font-size="12" fill="#9c9c9c">80 MiB</text>
+<line x1="648" y1="6" x2="648" y2="74" stroke="#30363d" stroke-width="1"/>
+<text x="648" y="92" text-anchor="middle" font-size="12" fill="#9c9c9c">100 MiB</text>
+<g><title>n2words (Rust): 2.9 MiB</title>
+<text x="178" y="23" dy="0.35em" text-anchor="end" font-size="14" fill="#efefef" font-weight="700">n2words (Rust)</text>
+<path d="M190 12h9.41796875a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-9.41796875z" fill="#9887ef"/>
+<text x="211.41796875" y="23" dy="0.35em" font-size="13" fill="#efefef" font-weight="700">2.9 MiB</text>
+</g>
+<g><title>n2words (JavaScript): 86.2 MiB</title>
+<text x="178" y="57" dy="0.35em" text-anchor="end" font-size="14" fill="#9c9c9c">n2words (JavaScript)</text>
+<path d="M190 46h390.95343750000006a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-390.95343750000006z" fill="#9887ef"/>
+<text x="592.9534375000001" y="57" dy="0.35em" font-size="13" fill="#efefef">86.2 MiB</text>
+</g>
+</svg>
