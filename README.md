@@ -194,6 +194,16 @@ Exit codes: `0` success, `1` a usage error (unknown flag, unknown language,
 missing `--lang`), `2` at least one value could not be converted. A bad line
 in a pipe doesn't stop the rest.
 
+## Performance
+
+Compared with the JavaScript library on the same inputs, the `n2words` CLI
+starts in about 2 ms instead of about 48 ms (21× faster), spells a million
+numbers from stdin 2.2× faster, and stays under 3 MiB of memory where Node.js
+uses 49 to 87 MiB. As a library the two are close once V8 has warmed up: Rust
+is 1.11× faster on average, from 2.75× faster (Chinese) to about 2× slower
+(small English cardinals). [docs/benchmarks.md](docs/benchmarks.md) has the
+full results, the method, and how to rerun them.
+
 ## Supported languages
 
 See **[LANGUAGES.md](LANGUAGES.md)** for the complete list with codes,

@@ -32,6 +32,10 @@ path = "src/bin/n2words.rs"
 name = "conversions"
 harness = false
 
+[[bench]]
+name = "vs_js"
+harness = false
+
 [lints.rust]
 unsafe_code = "forbid"
 missing_docs = "warn"

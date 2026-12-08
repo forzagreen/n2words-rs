@@ -1,0 +1,12 @@
+{
+  "name": "n2words-bench-js",
+  "private": true,
+  "description": "The JavaScript half of benches/vs_js.rs: same workloads, timed on the npm n2words package",
+  "type": "module",
+  "scripts": {
+    "bench": "node bench.mjs"
+  },
+  "dependencies": {
+    "n2words": "6.4.0"
+  }
+}
