@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 [Conventional Commits](https://www.conventionalcommits.org/) with
 [git-cliff](https://git-cliff.org/) at release time.
 
+## [0.1.3](https://github.com/forzagreen/n2words-rs/releases/tag/v0.1.3) (2026-12-09)
+
+
+### Documentation
+
+* **readme:** summarize performance with the CLI results ([#3](https://github.com/forzagreen/n2words-rs/pull/3)) ([ee0b4bc](https://github.com/forzagreen/n2words-rs/commit/ee0b4bc8d31162df89b12eed1e669b8fbd77b85f))
+
 ## [0.1.2](https://github.com/forzagreen/n2words-rs/releases/tag/v0.1.2) (2026-12-09)
 
 
