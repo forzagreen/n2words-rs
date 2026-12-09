@@ -196,18 +196,18 @@ in a pipe doesn't stop the rest.
 
 ## Performance
 
-Against the JavaScript library on the same inputs, the library is 2.3× faster
-on average (1.6× to 3.3× across languages), and the `n2words` CLI spells a
-million numbers 9.4× faster, starts 23× faster and uses up to 29× less memory.
+Against the JavaScript library on the same inputs, n2words is **2.3× faster**
+on average. The `n2words` CLI:
+
+| CLI | JavaScript | Rust | |
+|---|--:|--:|--:|
+| Spell 1,000,000 numbers | 2.1 s | 0.23 s | **9.4× faster** |
+| Start-up (one number) | 56 ms | 2.4 ms | **23× faster** |
+| Peak memory, 1,000,000 numbers | 86 MiB | 2.9 MiB | **29× less** |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/bench-cli-dark.svg">
   <img alt="Time to spell 1,000,000 numbers with the CLI: n2words (Rust) 0.23s, n2words (JavaScript) 2.1s" src="docs/assets/bench-cli.svg" width="720">
-</picture>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/bench-library-dark.svg">
-  <img alt="Library speed-up of Rust over JavaScript per workload, from 3.3× (zh-Hans-CN cardinal) to 1.6× (ja-JP cardinal); JavaScript = 1×" src="docs/assets/bench-library.svg" width="720">
 </picture>
 
 [docs/benchmarks.md](docs/benchmarks.md) has the full results, the method, and
