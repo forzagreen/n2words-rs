@@ -189,11 +189,11 @@ fn build_under_100(n: u32) -> String {
 
     // 1-4 are added to the current decade (21 = 1 + 20, not 1 + 30)
     if unit <= 4 {
-        return format!("{} lé {}", ONES[unit], DECADE_ADD_SUFFIX[decade]);
+        return cat!(ONES[unit], " lé ", DECADE_ADD_SUFFIX[decade]);
     }
 
     // 5-9 are subtracted from the next decade
-    format!("{}{}", ONES[10 - unit], DECADE_SUB_SUFFIX[decade + 1])
+    cat!(ONES[10 - unit], DECADE_SUB_SUFFIX[decade + 1])
 }
 
 // ============================================================================
@@ -223,7 +223,7 @@ fn convert_hundreds(n: u32) -> String {
         2 => TWO_HUNDRED.to_string(),
         4 => FOUR_HUNDRED.to_string(),
         // Other hundreds: X ọgọ́rùn
-        _ => format!("{} {HUNDRED}", ONES[hundreds]),
+        _ => cat!(ONES[hundreds], " ", HUNDRED),
     };
 
     if remainder > 0 {
@@ -257,9 +257,9 @@ fn integer_to_words(n: &BigUint) -> String {
     let below_million = if *n >= million {
         let millions = n / &million;
         if millions.is_one() {
-            parts.push(format!("{MILLION} kan"));
+            parts.push(cat!(MILLION, " kan"));
         } else {
-            parts.push(format!("{MILLION} {}", integer_to_words(&millions)));
+            parts.push(cat!(MILLION, " ", integer_to_words(&millions)));
         }
         n % &million
     } else {
@@ -275,10 +275,10 @@ fn integer_to_words(n: &BigUint) -> String {
         remaining %= 1000;
 
         match thousands {
-            1 => parts.push(format!("{THOUSAND} kan")),
+            1 => parts.push(cat!(THOUSAND, " kan")),
             10 => parts.push(TEN_THOUSAND.to_string()),
             20 => parts.push(TWENTY_THOUSAND.to_string()),
-            _ => parts.push(format!("{THOUSAND} {}", convert_hundreds(thousands))),
+            _ => parts.push(cat!(THOUSAND, " ", convert_hundreds(thousands))),
         }
     }
 
@@ -288,7 +288,7 @@ fn integer_to_words(n: &BigUint) -> String {
         if parts.is_empty() {
             parts.push(words);
         } else {
-            parts.push(format!("{AND} {words}"));
+            parts.push(cat!(AND, " ", words));
         }
     }
 
@@ -324,12 +324,12 @@ fn decimal_part_to_words(decimal: &str) -> String {
 pub fn to_cardinal<'a>(value: impl Into<Number<'a>>) -> Result<String> {
     let number = parse_cardinal(&value.into())?;
 
-    let mut result = String::new();
+    // The words become the result; a sign, when present, is put in front.
+    let mut result = integer_to_words(&number.integer);
     if number.negative {
-        result.push_str(NEGATIVE);
-        result.push(' ');
+        result.insert(0, ' ');
+        result.insert_str(0, NEGATIVE);
     }
-    result.push_str(&integer_to_words(&number.integer));
     if let Some(fraction) = &number.fraction {
         result.push(' ');
         result.push_str(DECIMAL_SEP);
@@ -355,7 +355,7 @@ fn integer_to_ordinal(n: &BigUint) -> String {
     }
 
     // For 3+, the ìkẹ- prefix + cardinal
-    format!("{ORDINAL_PREFIX}{}", integer_to_words(n))
+    cat!(ORDINAL_PREFIX, integer_to_words(n))
 }
 
 /// Spells a positive integer as a Yoruba ordinal.
@@ -425,7 +425,7 @@ pub fn to_currency_with<'a>(
     CURRENCY_MAX.check(&money.major, None)?;
     assert_minor_unit(money.minor, options.currency)?;
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     if money.negative {
         result.push_str(NEGATIVE);
         result.push(' ');

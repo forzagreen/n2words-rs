@@ -90,11 +90,14 @@ fn build_segment(n: u32) -> String {
     let remainder = (n % 100) as usize;
 
     if remainder == 0 {
-        return format!("{} {HUNDRED}", BELOW_HUNDRED[hundreds]);
+        return cat!(BELOW_HUNDRED[hundreds], " ", HUNDRED);
     }
-    format!(
-        "{} {HUNDRED} {}",
-        BELOW_HUNDRED[hundreds], BELOW_HUNDRED[remainder]
+    cat!(
+        BELOW_HUNDRED[hundreds],
+        " ",
+        HUNDRED,
+        " ",
+        BELOW_HUNDRED[remainder]
     )
 }
 
@@ -121,7 +124,7 @@ fn integer_to_words(n: &BigUint) -> String {
     let segments = split_groups_indian(n, 1000, 100);
 
     // Build the result from most-significant to least.
-    let mut result = String::new();
+    let mut result = crate::text::words();
     for (i, &segment) in segments.iter().enumerate().rev() {
         if segment == 0 {
             continue;
@@ -150,7 +153,7 @@ fn integer_to_words(n: &BigUint) -> String {
 /// Words for the digits after the decimal point: leading zeros one by one,
 /// then the rest as a single number.
 fn decimal_part_to_words(decimal: &str) -> String {
-    let mut result = String::new();
+    let mut result = crate::text::words();
     let zeros = decimal.bytes().take_while(|&b| b == b'0').count();
     for _ in 0..zeros {
         if !result.is_empty() {
@@ -190,12 +193,12 @@ pub fn to_cardinal<'a>(value: impl Into<Number<'a>>) -> Result<String> {
     // via the scale builder, so both must clear the ceiling.
     CARDINAL_MAX.check(&number.integer, number.fraction.as_deref())?;
 
-    let mut result = String::new();
+    // The words become the result; a sign, when present, is put in front.
+    let mut result = integer_to_words(&number.integer);
     if number.negative {
-        result.push_str(NEGATIVE);
-        result.push(' ');
+        result.insert(0, ' ');
+        result.insert_str(0, NEGATIVE);
     }
-    result.push_str(&integer_to_words(&number.integer));
     if let Some(fraction) = &number.fraction {
         result.push(' ');
         result.push_str(DECIMAL_SEP);
@@ -296,7 +299,7 @@ pub fn to_currency_with<'a>(
     CURRENCY_MAX.check(&money.major, None)?;
     assert_minor_unit(money.minor, options.currency)?;
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     if money.negative {
         result.push_str(NEGATIVE);
         result.push(' ');

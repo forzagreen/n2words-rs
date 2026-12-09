@@ -22,3 +22,6 @@
 .env
 .env.*
 !.env.example
+
+# Benchmark (JavaScript side)
+/benches/js/node_modules/

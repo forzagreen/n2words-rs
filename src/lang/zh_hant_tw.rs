@@ -115,7 +115,7 @@ fn convert_below_wan(value: u64, v: &Numerals) -> String {
         return String::new();
     }
 
-    let mut parts = String::new();
+    let mut parts = crate::text::words();
     let mut needs_zero = false;
 
     // Thousands (千)
@@ -172,7 +172,7 @@ fn convert_below_yi(value: u64, v: &Numerals) -> String {
         return String::new();
     }
 
-    let mut parts = String::new();
+    let mut parts = crate::text::words();
 
     if value >= 10_000 {
         let wan_value = value / 10_000;
@@ -203,7 +203,7 @@ fn integer_to_words(n: u64, formal: bool) -> String {
     }
 
     let v = numerals(formal);
-    let mut parts = String::new();
+    let mut parts = crate::text::words();
 
     if n >= 100_000_000 {
         let yi_value = n / 100_000_000;
@@ -228,7 +228,7 @@ fn integer_to_words(n: u64, formal: bool) -> String {
 /// Words for the digits after the decimal point, digit by digit.
 fn decimal_digits_to_words(decimal: &str, formal: bool) -> String {
     let v = numerals(formal);
-    let mut words = String::new();
+    let mut words = crate::text::words();
     for digit in decimal.bytes() {
         words.push_str(v.ones[usize::from(digit - b'0')]);
     }
@@ -286,7 +286,7 @@ pub fn to_cardinal_with<'a>(
     CARDINAL_MAX.check(&number.integer, None)?;
     let integer = below_ceiling(&number.integer, CARDINAL_MAX)?;
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     if number.negative {
         result.push_str(NEGATIVE);
     }
@@ -304,7 +304,7 @@ pub fn to_cardinal_with<'a>(
 
 /// Ordinal words for a positive integer: the 第 prefix plus the cardinal.
 fn integer_to_ordinal(n: u64, formal: bool) -> String {
-    format!("{ORDINAL_PREFIX}{}", integer_to_words(n, formal))
+    cat!(ORDINAL_PREFIX, integer_to_words(n, formal))
 }
 
 options! {
@@ -427,7 +427,7 @@ pub fn to_currency_with<'a>(
     let jiao = (money.minor / 10) as usize;
     let fen = (money.minor % 10) as usize;
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     if money.negative {
         result.push_str(NEGATIVE);
     }

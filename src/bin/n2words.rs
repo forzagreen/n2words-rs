@@ -461,8 +461,10 @@ fn render_list(json: bool) -> String {
 
 fn run(args: &[String]) -> Result<u8, UsageError> {
     let g = parse_globals(args)?;
-    let stdout = io::stdout();
-    let mut out = stdout.lock();
+    // Buffered, so a million values are not a million writes; flushed
+    // whenever the input runs dry (below), so a program feeding values one at
+    // a time still gets each answer at once.
+    let mut out = io::BufWriter::with_capacity(64 * 1024, io::stdout().lock());
 
     if g.version {
         writeln!(out, "n2words {}", n2words::VERSION).ok();
@@ -512,7 +514,7 @@ fn run(args: &[String]) -> Result<u8, UsageError> {
         .collect();
 
     let mut failed = false;
-    let mut emit = |input: &str| {
+    let mut emit = |out: &mut io::BufWriter<io::StdoutLock<'_>>, input: &str| {
         let result = form.convert(input, &option_refs);
         match (&result, g.json) {
             (Ok(output), false) => writeln!(out, "{output}").ok(),
@@ -528,6 +530,8 @@ fn run(args: &[String]) -> Result<u8, UsageError> {
             .ok(),
             (Err(err), false) => {
                 failed = true;
+                // Earlier answers first, so stdout and stderr stay in order.
+                out.flush().ok();
                 eprintln!("n2words: {input}: {err}");
                 Some(())
             }
@@ -553,26 +557,35 @@ fn run(args: &[String]) -> Result<u8, UsageError> {
                 "Pass values as arguments or pipe them in, one per line.",
             ));
         }
-        for line in io::stdin().lock().lines() {
-            let line = match line {
-                Ok(l) => l,
-                Err(_) => break,
-            };
-            let line = line.trim();
-            if line.is_empty() {
+        let mut input = io::BufReader::with_capacity(64 * 1024, io::stdin().lock());
+        let mut line = String::new();
+        loop {
+            // No whole line left buffered, so the next read may wait for more
+            // input: hand over what is done so far.
+            if !input.buffer().contains(&b'\n') {
+                out.flush().ok();
+            }
+            line.clear();
+            match input.read_line(&mut line) {
+                Ok(0) | Err(_) => break,
+                Ok(_) => {}
+            }
+            let value = line.trim();
+            if value.is_empty() {
                 continue;
             }
-            if emit(line) {
+            if emit(&mut out, value) {
                 break;
             }
         }
     } else {
         for value in &values {
-            if emit(value) {
+            if emit(&mut out, value) {
                 break;
             }
         }
     }
+    out.flush().ok();
 
     Ok(if failed { EXIT_CONVERSION } else { 0 })
 }

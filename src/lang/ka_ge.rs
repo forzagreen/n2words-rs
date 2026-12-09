@@ -160,9 +160,9 @@ fn build_tens(n: u32) -> String {
     // Use და connector: ოცდა + remainder
     let base = VIGESIMAL_DA[vigesimal_group];
     if remainder < 10 {
-        return format!("{base}{}", ONES[remainder as usize]);
+        return cat!(base, ONES[remainder as usize]);
     }
-    format!("{base}{}", TEENS[(remainder - 10) as usize])
+    cat!(base, TEENS[(remainder - 10) as usize])
 }
 
 /// Words for a 0-999 segment: the full form and the stem form (without the
@@ -186,14 +186,14 @@ fn build_segment(n: u32) -> (String, String) {
     let hundred_word = if hundreds == 1 {
         hundred_form.to_string()
     } else {
-        format!("{}{hundred_form}", HUNDRED_PREFIXES[hundreds])
+        cat!(HUNDRED_PREFIXES[hundreds], hundred_form)
     };
 
     if remainder > 0 {
         let remainder_word = build_tens(remainder);
         // Stem removes final vowel from remainder
-        let stem = format!("{hundred_word} {}", stem_of(&remainder_word));
-        return (format!("{hundred_word} {remainder_word}"), stem);
+        let stem = cat!(hundred_word, " ", stem_of(&remainder_word));
+        return (cat!(hundred_word, " ", remainder_word), stem);
     }
 
     // Hundreds only - stem removes final ი
@@ -232,7 +232,7 @@ fn integer_to_words(n: &BigUint) -> String {
                 thousand_word.to_string()
             } else {
                 // Use stem form before ათასი
-                format!("{} {thousand_word}", build_segment(thousands).1)
+                cat!(build_segment(thousands).1, " ", thousand_word)
             };
 
             if remainder > 0 {
@@ -273,7 +273,7 @@ fn build_large_number_words(n: &BigUint) -> String {
             if segment == 1 {
                 parts.push(thousand_word.to_string());
             } else {
-                parts.push(format!("{} {thousand_word}", build_segment(segment).1));
+                parts.push(cat!(build_segment(segment).1, " ", thousand_word));
             }
         } else {
             // Million and above
@@ -282,9 +282,9 @@ fn build_large_number_words(n: &BigUint) -> String {
                 .copied()
                 .unwrap_or(SCALES[SCALES.len() - 1]);
             if segment == 1 {
-                parts.push(format!("{} {scale_word}", ONES[1]));
+                parts.push(cat!(ONES[1], " ", scale_word));
             } else {
-                parts.push(format!("{} {scale_word}", build_segment(segment).0));
+                parts.push(cat!(build_segment(segment).0, " ", scale_word));
             }
         }
     }
@@ -295,7 +295,7 @@ fn build_large_number_words(n: &BigUint) -> String {
 /// Words for the digits after the decimal point: leading zeros one by one,
 /// then the rest as a single number.
 fn decimal_part_to_words(decimal: &str) -> String {
-    let mut result = String::new();
+    let mut result = crate::text::words();
 
     // Handle leading zeros
     let zeros = decimal.bytes().take_while(|&b| b == b'0').count();
@@ -339,12 +339,12 @@ pub fn to_cardinal<'a>(value: impl Into<Number<'a>>) -> Result<String> {
     // via the scale builder, so both must clear the ceiling.
     CARDINAL_MAX.check(&number.integer, number.fraction.as_deref())?;
 
-    let mut result = String::new();
+    // The words become the result; a sign, when present, is put in front.
+    let mut result = integer_to_words(&number.integer);
     if number.negative {
-        result.push_str(NEGATIVE);
-        result.push(' ');
+        result.insert(0, ' ');
+        result.insert_str(0, NEGATIVE);
     }
-    result.push_str(&integer_to_words(&number.integer));
     if let Some(fraction) = &number.fraction {
         result.push(' ');
         result.push_str(DECIMAL_SEP);
@@ -372,7 +372,7 @@ fn integer_to_ordinal(n: &BigUint) -> String {
     let cardinal = integer_to_words(n);
 
     // Remove final vowel and add -ე suffix
-    format!("{ORDINAL_PREFIX}{}{ORDINAL_SUFFIX}", stem_of(&cardinal))
+    cat!(ORDINAL_PREFIX, stem_of(&cardinal), ORDINAL_SUFFIX)
 }
 
 /// Spells a positive integer as a Georgian ordinal.
@@ -453,18 +453,14 @@ pub fn to_currency_with<'a>(
 
     // Lari (invariable)
     if !money.major.is_zero() || money.minor == 0 {
-        parts.push(format!(
-            "{} {}",
-            integer_to_words(&money.major),
-            words.major_at(0)
-        ));
+        parts.push(cat!(integer_to_words(&money.major), " ", words.major_at(0)));
     }
 
     // Tetri (invariable)
     if money.minor > 0 {
-        parts.push(format!(
-            "{} {}",
+        parts.push(cat!(
             integer_to_words(&BigUint::from(money.minor)),
+            " ",
             words.minor_at(0)
         ));
     }

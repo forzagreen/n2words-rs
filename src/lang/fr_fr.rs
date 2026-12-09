@@ -105,21 +105,24 @@ fn build_segment(n: u32) -> Segment {
     let tens_ones = n % 100;
     let hundreds = (n / 100) as usize;
 
-    let mut parts: Vec<String> = Vec::new();
+    let mut word = crate::text::words();
     let mut ends_with_cents = false;
     let mut ends_with_vingts = false;
 
     // Hundreds
     if hundreds > 0 {
-        if hundreds == 1 {
-            parts.push(HUNDRED.to_string());
-        } else if tens_ones == 0 {
-            // "deux cents", "trois cents" (with 's')
-            parts.push(format!("{} {HUNDRED}s", ONES[hundreds]));
+        if hundreds > 1 {
+            word.push_str(ONES[hundreds]);
+            word.push(' ');
+        }
+        word.push_str(HUNDRED);
+        if hundreds > 1 && tens_ones == 0 {
+            // "deux cents", "trois cents" (with 's'), but "deux cent un"
+            word.push('s');
             ends_with_cents = true;
-        } else {
-            // "deux cent", "trois cent" (no 's' when followed by more)
-            parts.push(format!("{} {HUNDRED}", ONES[hundreds]));
+        }
+        if tens_ones > 0 {
+            word.push(' ');
         }
     }
 
@@ -128,51 +131,51 @@ fn build_segment(n: u32) -> Segment {
         // Just hundreds, nothing more
     } else if tens_ones < 10 {
         // Single digit
-        parts.push(ONES[tens_ones as usize].to_string());
+        word.push_str(ONES[tens_ones as usize]);
     } else if tens_ones < 20 {
         // 10-16: regular teens; 17-19: dix-sept, dix-huit, dix-neuf
-        parts.push(TEENS[(tens_ones - 10) as usize].to_string());
+        word.push_str(TEENS[(tens_ones - 10) as usize]);
     } else if tens_ones < 70 {
         // 20-69: standard tens + ones
         let t = (tens_ones / 10) as usize;
         let o = (tens_ones % 10) as usize;
-        if o == 0 {
-            parts.push(TENS[t].to_string());
-        } else if o == 1 {
+        word.push_str(TENS[t]);
+        if o == 1 {
             // "et un" for 21, 31, 41, 51, 61
-            parts.push(format!("{} et {}", TENS[t], ONES[1]));
-        } else {
-            parts.push(format!("{}-{}", TENS[t], ONES[o]));
+            word.push_str(" et ");
+            word.push_str(ONES[1]);
+        } else if o > 1 {
+            word.push('-');
+            word.push_str(ONES[o]);
         }
     } else if tens_ones < 80 {
         // 70-79: soixante-dix, soixante et onze, soixante-douze...
         let remainder = tens_ones - 60;
         if remainder == 11 {
             // 71: soixante et onze
-            parts.push("soixante et onze".to_string());
+            word.push_str("soixante et onze");
         } else {
             // 70, 72-79: soixante-dix, soixante-douze...
-            parts.push(format!("soixante-{}", TEENS[(remainder - 10) as usize]));
+            word.push_str("soixante-");
+            word.push_str(TEENS[(remainder - 10) as usize]);
         }
     } else if tens_ones == 80 {
         // 80: quatre-vingts (with 's')
-        parts.push("quatre-vingts".to_string());
+        word.push_str("quatre-vingts");
         ends_with_vingts = true;
     } else {
-        // 81-99: quatre-vingt-un, quatre-vingt-dix...
+        // 81-89: quatre-vingt-un...; 90-99: quatre-vingt-dix...
         let remainder = tens_ones - 80;
-        if remainder < 10 {
-            // 81-89
-            parts.push(format!("quatre-vingt-{}", ONES[remainder as usize]));
+        word.push_str("quatre-vingt-");
+        word.push_str(if remainder < 10 {
+            ONES[remainder as usize]
         } else {
-            // 90-99
-            parts.push(format!("quatre-vingt-{}", TEENS[(remainder - 10) as usize]));
-        }
+            TEENS[(remainder - 10) as usize]
+        });
     }
 
-    // Join parts with a space (between hundreds and the rest)
     Segment {
-        word: parts.join(" "),
+        word,
         ends_with_cents,
         ends_with_vingts,
     }
@@ -196,7 +199,7 @@ fn scale_word(scale_index: usize, segment: u32) -> String {
             return String::new();
         };
         if segment > 1 {
-            format!("{base_word}s")
+            cat!(base_word, "s")
         } else {
             (*base_word).to_string()
         }
@@ -205,7 +208,7 @@ fn scale_word(scale_index: usize, segment: u32) -> String {
             return THOUSAND.to_string();
         };
         if segment > 1 {
-            format!("{ard_word}s")
+            cat!(ard_word, "s")
         } else {
             (*ard_word).to_string()
         }
@@ -255,7 +258,7 @@ fn integer_to_words(n: &BigUint, with_hyphen: bool, hundred_pairing: bool) -> St
         if hundred_pairing && (1100..=1999).contains(&small) {
             let num = small as u32;
             let tens_ones = num % 100;
-            let mut result = format!("{} {HUNDRED}", TEENS[(num / 100 - 10) as usize]);
+            let mut result = cat!(TEENS[(num / 100 - 10) as usize], " ", HUNDRED);
             if tens_ones == 0 {
                 result.push('s');
             } else {
@@ -332,7 +335,7 @@ fn build_large_number_words(n: &BigUint, with_hyphen: bool) -> String {
 /// then the rest as a single number.
 fn decimal_part_to_words(decimal: &str, with_hyphen: bool) -> String {
     let sep = if with_hyphen { "-" } else { " " };
-    let mut result = String::new();
+    let mut result = crate::text::words();
 
     // Leading zeros
     let zeros = decimal.bytes().take_while(|&b| b == b'0').count();
@@ -414,7 +417,7 @@ pub fn to_cardinal_with<'a>(
     let with_hyphen = options.with_hyphen_separator;
     let sep = if with_hyphen { "-" } else { " " };
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     if number.negative {
         result.push_str(NEGATIVE);
         result.push_str(sep);
@@ -444,13 +447,13 @@ pub fn to_cardinal_with<'a>(
 fn cardinal_to_ordinal(cardinal: &str) -> String {
     // cinq → cinquième (add 'u')
     if cardinal.ends_with("cinq") {
-        return format!("{cardinal}u{ORDINAL_SUFFIX}");
+        return cat!(cardinal, "u", ORDINAL_SUFFIX);
     }
 
     // neuf → neuvième (f → v)
     if cardinal.ends_with("neuf") {
         let stem = &cardinal[..cardinal.len() - 1];
-        return format!("{stem}v{ORDINAL_SUFFIX}");
+        return cat!(stem, "v", ORDINAL_SUFFIX);
     }
 
     // Drop the plural -s of cents/vingts/millions/etc. (quatre-vingts →
@@ -469,16 +472,16 @@ fn cardinal_to_ordinal(cardinal: &str) -> String {
     ];
     if PLURALS.iter().any(|plural| cardinal.ends_with(plural)) {
         let stem = &cardinal[..cardinal.len() - 1];
-        return format!("{stem}{ORDINAL_SUFFIX}");
+        return cat!(stem, ORDINAL_SUFFIX);
     }
 
     // Drop a final -e before adding -ième (quatre → quatrième)
     if let Some(stem) = cardinal.strip_suffix('e') {
-        return format!("{stem}{ORDINAL_SUFFIX}");
+        return cat!(stem, ORDINAL_SUFFIX);
     }
 
     // Default: just add -ième
-    format!("{cardinal}{ORDINAL_SUFFIX}")
+    cat!(cardinal, ORDINAL_SUFFIX)
 }
 
 /// Ordinal words for a positive integer.
@@ -589,7 +592,7 @@ pub fn to_currency_with<'a>(
     CURRENCY_MAX.check(&money.major, None)?; // minor units are <= 999, safe
     assert_minor_unit(money.minor, options.currency)?;
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     if money.negative {
         result.push_str(NEGATIVE);
         result.push(' ');

@@ -91,20 +91,20 @@ fn build_below_hundred(n: u32) -> String {
         return match ones {
             0 => "mười".to_string(),
             5 => "mười lăm".to_string(),
-            _ => format!("mười {}", ONES[ones]),
+            _ => cat!("mười ", ONES[ones]),
         };
     }
 
     // 20-99
     let ones = (n % 10) as usize;
     let tens = (n / 10) as usize;
-    let tens_word = format!("{} mươi", ONES[tens]);
+    let tens_word = cat!(ONES[tens], " mươi");
 
     match ones {
         0 => tens_word,
-        1 => format!("{tens_word} {MOT_FINAL}"),
-        5 => format!("{tens_word} {LAM}"),
-        _ => format!("{tens_word} {}", ONES[ones]),
+        1 => cat!(tens_word, " ", MOT_FINAL),
+        5 => cat!(tens_word, " ", LAM),
+        _ => cat!(tens_word, " ", ONES[ones]),
     }
 }
 
@@ -122,9 +122,9 @@ fn build_segment(n: u32) -> String {
     let hundreds = (n / 100) as usize;
     let remainder = n % 100;
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     if hundreds > 0 {
-        result = format!("{} {HUNDRED}", ONES[hundreds]);
+        result = cat!(ONES[hundreds], " ", HUNDRED);
     }
 
     if remainder > 0 {
@@ -156,9 +156,9 @@ fn build_le_segment(n: u32) -> String {
         return String::new();
     }
     if n < 10 {
-        return format!("{LE} {}", after_le(n));
+        return cat!(LE, " ", after_le(n));
     }
-    format!("{LE} {}", build_below_hundred(n))
+    cat!(LE, " ", build_below_hundred(n))
 }
 
 // ============================================================================
@@ -187,7 +187,7 @@ fn integer_to_words(n: &BigUint) -> String {
             let thousands = (small / 1000) as u32;
             let remainder = (small % 1000) as u32;
 
-            let mut result = format!("{} {}", build_segment(thousands), SCALES[1]);
+            let mut result = cat!(build_segment(thousands), " ", SCALES[1]);
             if remainder == 0 {
                 return result;
             }
@@ -218,7 +218,7 @@ fn build_large_number_words(n: &BigUint) -> String {
         }
         let words = build_segment(segment);
         if i > 0 {
-            parts.push(format!("{words} {}", SCALES[i]));
+            parts.push(cat!(words, " ", SCALES[i]));
         } else {
             parts.push(words);
         }
@@ -275,12 +275,12 @@ pub fn to_cardinal<'a>(value: impl Into<Number<'a>>) -> Result<String> {
     // via the scale builder, so both must clear the ceiling.
     CARDINAL_MAX.check(&number.integer, number.fraction.as_deref())?;
 
-    let mut result = String::new();
+    // The words become the result; a sign, when present, is put in front.
+    let mut result = integer_to_words(&number.integer);
     if number.negative {
-        result.push_str(NEGATIVE);
-        result.push(' ');
+        result.insert(0, ' ');
+        result.insert_str(0, NEGATIVE);
     }
-    result.push_str(&integer_to_words(&number.integer));
     if let Some(fraction) = &number.fraction {
         result.push(' ');
         result.push_str(DECIMAL_SEP);
@@ -298,9 +298,9 @@ pub fn to_cardinal<'a>(value: impl Into<Number<'a>>) -> Result<String> {
 /// for 1 (not "thứ một").
 fn integer_to_ordinal(n: &BigUint) -> String {
     if n.is_one() {
-        return format!("{ORDINAL_PREFIX} {ORDINAL_ONE}");
+        return cat!(ORDINAL_PREFIX, " ", ORDINAL_ONE);
     }
-    format!("{ORDINAL_PREFIX} {}", integer_to_words(n))
+    cat!(ORDINAL_PREFIX, " ", integer_to_words(n))
 }
 
 /// Spells a positive integer as a Vietnamese ordinal.
@@ -374,12 +374,12 @@ pub fn to_currency_with<'a>(
     CURRENCY_MAX.check(&money.major, None)?;
     assert_minor_unit(money.minor, options.currency)?;
 
-    let mut result = String::new();
+    // The words become the result; a sign, when present, is put in front.
+    let mut result = integer_to_words(&money.major);
     if money.negative {
-        result.push_str(NEGATIVE);
-        result.push(' ');
+        result.insert(0, ' ');
+        result.insert_str(0, NEGATIVE);
     }
-    result.push_str(&integer_to_words(&money.major));
     result.push(' ');
     result.push_str(words.major_at(0));
     Ok(result)

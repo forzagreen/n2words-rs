@@ -194,6 +194,25 @@ Exit codes: `0` success, `1` a usage error (unknown flag, unknown language,
 missing `--lang`), `2` at least one value could not be converted. A bad line
 in a pipe doesn't stop the rest.
 
+## Performance
+
+Against the JavaScript library on the same inputs, the library is 2.3× faster
+on average (1.6× to 3.3× across languages), and the `n2words` CLI spells a
+million numbers 9.4× faster, starts 23× faster and uses up to 29× less memory.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/bench-cli-dark.svg">
+  <img alt="Time to spell 1,000,000 numbers with the CLI: n2words (Rust) 0.23s, n2words (JavaScript) 2.1s" src="docs/assets/bench-cli.svg" width="720">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/bench-library-dark.svg">
+  <img alt="Library speed-up of Rust over JavaScript per workload, from 3.3× (zh-Hans-CN cardinal) to 1.6× (ja-JP cardinal); JavaScript = 1×" src="docs/assets/bench-library.svg" width="720">
+</picture>
+
+[docs/benchmarks.md](docs/benchmarks.md) has the full results, the method, and
+how to rerun them.
+
 ## Supported languages
 
 See **[LANGUAGES.md](LANGUAGES.md)** for the complete list with codes,

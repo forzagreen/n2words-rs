@@ -85,7 +85,7 @@ fn build_segment(n: u32) -> String {
     let hundreds = ((n / 100) % 10) as usize;
     let thousands = (n / 1000) as usize;
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     push_place(&mut result, thousands, THOUSAND);
     push_place(&mut result, hundreds, HUNDRED);
     push_place(&mut result, tens, TEN);
@@ -121,7 +121,7 @@ fn build_large_number_words(n: &BigUint) -> String {
     // Segments least-significant first (index 0 = units, 1 = 만, etc.)
     let segments = split_groups(n, 10_000);
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     let mut prev_was_scale = false;
     for (i, &segment) in segments.iter().enumerate().rev() {
         if segment == 0 {
@@ -209,7 +209,7 @@ pub fn to_cardinal<'a>(value: impl Into<Number<'a>>) -> Result<String> {
 /// Ordinal words for a positive integer: the 제 prefix plus the Sino-Korean
 /// cardinal.
 fn integer_to_ordinal(n: &BigUint) -> String {
-    format!("{ORDINAL_PREFIX}{}", integer_to_words(n))
+    cat!(ORDINAL_PREFIX, integer_to_words(n))
 }
 
 /// Spells a positive integer as a Korean ordinal (제 + cardinal).
@@ -284,12 +284,12 @@ pub fn to_currency_with<'a>(
     CURRENCY_MAX.check(&money.major, None)?;
     assert_minor_unit(money.minor, options.currency)?;
 
-    let mut result = String::new();
+    // The words become the result; a sign, when present, is put in front.
+    let mut result = integer_to_words(&money.major);
     if money.negative {
-        result.push_str(NEGATIVE);
-        result.push(' ');
+        result.insert(0, ' ');
+        result.insert_str(0, NEGATIVE);
     }
-    result.push_str(&integer_to_words(&money.major));
     result.push_str(words.major_at(0));
     Ok(result)
 }

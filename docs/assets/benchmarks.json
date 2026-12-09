@@ -1,0 +1,103 @@
+{
+  "machine": "Intel(R) Xeon(R) Processor @ 2.10GHz, 4 cores, linux 6.18.44-fc-v1401",
+  "rust": "n2words 0.1.1, rustc 1.97.0 (2d8144b78 2026-07-07)",
+  "js": "n2words 6.4.0, Node.js v22.23.5",
+  "bulk": 1000000,
+  "library": [
+    {
+      "name": "en-US cardinal 0..10k",
+      "ops": 10000,
+      "rustNs": 45.79588855721393,
+      "jsNs": 139.61212463768115,
+      "same": true
+    },
+    {
+      "name": "en-US cardinal, 13-30 digit strings",
+      "ops": 1000,
+      "rustNs": 554.357954887218,
+      "jsNs": 1486.27306,
+      "same": true
+    },
+    {
+      "name": "en-US ordinal 1..10k",
+      "ops": 10000,
+      "rustNs": 46.5458387254902,
+      "jsNs": 108.22643536585367,
+      "same": true
+    },
+    {
+      "name": "en-US currency 0.00..99.99",
+      "ops": 10000,
+      "rustNs": 216.0058976744186,
+      "jsNs": 478.02927058823525,
+      "same": true
+    },
+    {
+      "name": "fr-FR cardinal 0..10k",
+      "ops": 10000,
+      "rustNs": 82.06148448275862,
+      "jsNs": 251.29722941176473,
+      "same": true
+    },
+    {
+      "name": "de-DE cardinal 0..10k",
+      "ops": 10000,
+      "rustNs": 49.506528070175435,
+      "jsNs": 94.73743010752688,
+      "same": true
+    },
+    {
+      "name": "ru-RU cardinal 0..10k",
+      "ops": 10000,
+      "rustNs": 138.3806231884058,
+      "jsNs": 263.13458214285714,
+      "same": true
+    },
+    {
+      "name": "ar-SA cardinal 0..10k",
+      "ops": 10000,
+      "rustNs": 313.4310290322581,
+      "jsNs": 515.7347769230769,
+      "same": true
+    },
+    {
+      "name": "ja-JP cardinal 0..10k",
+      "ops": 10000,
+      "rustNs": 56.4182967948718,
+      "jsNs": 90.49249677419355,
+      "same": true
+    },
+    {
+      "name": "zh-Hans-CN cardinal 0..10k",
+      "ops": 10000,
+      "rustNs": 59.19891719745223,
+      "jsNs": 193.5179975609756,
+      "same": true
+    },
+    {
+      "name": "all fixtures (72 locales, 3 forms)",
+      "ops": 14767,
+      "rustNs": 179.33738916546702,
+      "jsNs": 435.3780659578791,
+      "same": false
+    }
+  ],
+  "cli": {
+    "startup": {
+      "rust": 2.401477,
+      "js": 55.692319,
+      "same": true
+    },
+    "bulk": {
+      "rust": 225.585433,
+      "js": 2124.347081,
+      "same": true
+    },
+    "memory": {
+      "rust": 2.9296875,
+      "js": 86.234375,
+      "oneRust": 2.6875,
+      "oneJs": 48.515625
+    }
+  }
+}

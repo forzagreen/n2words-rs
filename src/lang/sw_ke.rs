@@ -103,14 +103,14 @@ fn words_under_100(n: u32) -> String {
     }
     if n < 20 {
         // 11-19: 'kumi na <digit>'
-        return format!("{} na {}", TENS[1], ONES[(n - 10) as usize]);
+        return cat!(TENS[1], " na ", ONES[(n - 10) as usize]);
     }
     let tens = (n / 10) as usize;
     let ones = (n % 10) as usize;
     if ones == 0 {
         return TENS[tens].to_string();
     }
-    format!("{} na {}", TENS[tens], ONES[ones])
+    cat!(TENS[tens], " na ", ONES[ones])
 }
 
 /// Words for 0-999.
@@ -125,7 +125,7 @@ fn words_under_1000(n: u32) -> String {
     let rest = n % 100;
 
     // Hundreds: 'mia <digit>'
-    let mut result = format!("mia {}", ONES[hundreds]);
+    let mut result = cat!("mia ", ONES[hundreds]);
     if rest > 0 {
         if rest < 10 {
             result.push_str(" na ");
@@ -158,7 +158,7 @@ fn integer_to_words(n: &BigUint) -> String {
         if scale_index == 0 {
             // Units segment
             if val < 10 && !parts.is_empty() {
-                parts.push(format!("na {}", ONES[val as usize]));
+                parts.push(cat!("na ", ONES[val as usize]));
             } else if val == 100 && !parts.is_empty() {
                 // In compound numbers (e.g., 1100 -> 'elfu moja mia'), use
                 // 'mia' not 'mia moja'
@@ -173,7 +173,7 @@ fn integer_to_words(n: &BigUint) -> String {
             } else {
                 words_under_1000(val)
             };
-            parts.push(format!("{} {unit}", SCALE_WORDS[scale_index]));
+            parts.push(cat!(SCALE_WORDS[scale_index], " ", unit));
         }
     }
 
@@ -183,7 +183,7 @@ fn integer_to_words(n: &BigUint) -> String {
 /// Words for the digits after the decimal point: leading zeros one by one,
 /// the rest as a single number.
 fn decimal_part_to_words(decimal: &str) -> String {
-    let mut result = String::new();
+    let mut result = crate::text::words();
 
     let significant = decimal.trim_start_matches('0');
     for _ in 0..decimal.len() - significant.len() {
@@ -224,12 +224,12 @@ pub fn to_cardinal<'a>(value: impl Into<Number<'a>>) -> Result<String> {
     // must clear the ceiling too.
     CARDINAL_MAX.check(&number.integer, number.fraction.as_deref())?;
 
-    let mut result = String::new();
+    // The words become the result; a sign, when present, is put in front.
+    let mut result = integer_to_words(&number.integer);
     if number.negative {
-        result.push_str(NEGATIVE);
-        result.push(' ');
+        result.insert(0, ' ');
+        result.insert_str(0, NEGATIVE);
     }
-    result.push_str(&integer_to_words(&number.integer));
     if let Some(fraction) = &number.fraction {
         result.push(' ');
         result.push_str(DECIMAL_SEP);
@@ -254,7 +254,7 @@ fn integer_to_ordinal(n: &BigUint) -> String {
     }
 
     // For 10+, use the "wa" prefix + cardinal
-    format!("{ORDINAL_PREFIX} {}", integer_to_words(n))
+    cat!(ORDINAL_PREFIX, " ", integer_to_words(n))
 }
 
 /// Spells a positive integer as a Swahili ordinal.
@@ -328,7 +328,7 @@ pub fn to_currency_with<'a>(
     CURRENCY_MAX.check(&money.major, None)?;
     assert_minor_unit(money.minor, options.currency)?;
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     if money.negative {
         result.push_str(NEGATIVE);
         result.push(' ');

@@ -160,7 +160,7 @@ fn build_segment(n: u32) -> String {
         if hundreds == 1 {
             parts.push(HUNDRED.to_string());
         } else {
-            parts.push(format!("{} {HUNDRED}", ONES[hundreds]));
+            parts.push(cat!(ONES[hundreds], " ", HUNDRED));
         }
     }
 
@@ -177,7 +177,7 @@ fn build_segment(n: u32) -> String {
         parts.push(TENS[tens].to_string());
     } else {
         // Compound: "kaksikymmentäyksi" (no space)
-        parts.push(format!("{}{}", TENS[tens], ONES[ones]));
+        parts.push(cat!(TENS[tens], ONES[ones]));
     }
 
     parts.join(" ")
@@ -208,7 +208,7 @@ fn integer_to_words(n: &BigUint) -> String {
             let mut result = if thousands == 1 {
                 THOUSAND.to_string()
             } else {
-                format!("{} {THOUSAND}", build_segment(thousands))
+                cat!(build_segment(thousands), " ", THOUSAND)
             };
 
             if remainder > 0 {
@@ -243,11 +243,11 @@ fn build_large_number_words(n: &BigUint) -> String {
             if segment == 1 {
                 parts.push(THOUSAND.to_string());
             } else {
-                parts.push(format!("{segment_word} {THOUSAND}"));
+                parts.push(cat!(segment_word, " ", THOUSAND));
             }
         } else {
             // Millions+ - keep "yksi" before scale words
-            parts.push(format!("{segment_word} {}", SCALES[scale_index - 2]));
+            parts.push(cat!(segment_word, " ", SCALES[scale_index - 2]));
         }
     }
 
@@ -285,12 +285,12 @@ pub fn to_cardinal<'a>(value: impl Into<Number<'a>>) -> Result<String> {
     let number = parse_cardinal(&value.into())?;
     CARDINAL_MAX.check(&number.integer, None)?;
 
-    let mut result = String::new();
+    // The words become the result; a sign, when present, is put in front.
+    let mut result = integer_to_words(&number.integer);
     if number.negative {
-        result.push_str(NEGATIVE);
-        result.push(' ');
+        result.insert(0, ' ');
+        result.insert_str(0, NEGATIVE);
     }
-    result.push_str(&integer_to_words(&number.integer));
     if let Some(fraction) = &number.fraction {
         result.push(' ');
         result.push_str(DECIMAL_SEP);
@@ -325,7 +325,7 @@ fn build_ordinal_segment(n: u32) -> String {
 
     // Compound: kahdeskymmenes + first/second/third etc
     // For compound ordinals, only the last part is ordinal form
-    format!("{}{}", TENS[tens], ORDINAL_ONES[ones])
+    cat!(TENS[tens], ORDINAL_ONES[ones])
 }
 
 /// Ordinal words for a positive integer.
@@ -428,7 +428,7 @@ pub fn to_currency_with<'a>(
     CURRENCY_MAX.check(&money.major, None)?;
     assert_minor_unit(money.minor, options.currency)?;
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     if money.negative {
         result.push_str(NEGATIVE);
         result.push(' ');

@@ -136,7 +136,7 @@ fn small_to_words(n: u64) -> String {
         if ones == 0 {
             return TENS[tens].to_string();
         }
-        return format!("{} و {}", TENS[tens], ONES[ones]);
+        return cat!(TENS[tens], " و ", ONES[ones]);
     }
 
     // 100-999
@@ -146,7 +146,7 @@ fn small_to_words(n: u64) -> String {
         if remainder == 0 {
             return HUNDREDS[hundreds].to_string();
         }
-        return format!("{} و {}", HUNDREDS[hundreds], small_to_words(remainder));
+        return cat!(HUNDREDS[hundreds], " و ", small_to_words(remainder));
     }
 
     // 1000-999999
@@ -156,21 +156,21 @@ fn small_to_words(n: u64) -> String {
         let prefix = if multiplier == 1 {
             String::new()
         } else {
-            format!("{} ", small_to_words(multiplier))
+            cat!(small_to_words(multiplier), " ")
         };
         let remainder = n % 1000;
         let suffix = if remainder == 0 {
             String::new()
         } else {
-            format!(" {}", small_to_words(remainder))
+            cat!(" ", small_to_words(remainder))
         };
-        return format!("{prefix}{THOUSAND}{suffix}");
+        return cat!(prefix, THOUSAND, suffix);
     }
 
     // 1000000-999999999 (millions)
     let multiplier = n / 1_000_000;
     let remainder = n % 1_000_000;
-    let mut result = format!("{} {MILLION}", small_to_words(multiplier));
+    let mut result = cat!(small_to_words(multiplier), " ", MILLION);
     if remainder != 0 {
         result.push_str(" و ");
         result.push_str(&small_to_words(remainder));
@@ -195,7 +195,7 @@ fn integer_to_words(n: &BigUint) -> String {
     let billion = BigUint::from(BILLION);
     let multiplier = n / &billion;
     let remainder = n % &billion;
-    let mut result = format!("{} {MILLIARD}", integer_to_words(&multiplier));
+    let mut result = cat!(integer_to_words(&multiplier), " ", MILLIARD);
     if !remainder.is_zero() {
         result.push_str(" و ");
         result.push_str(&integer_to_words(&remainder));
@@ -206,7 +206,7 @@ fn integer_to_words(n: &BigUint) -> String {
 /// Converts the fractional digits of a number to Persian words: leading
 /// zeros one by one, then the rest as a single number.
 fn decimal_part_to_words(decimal: &str) -> String {
-    let mut result = String::new();
+    let mut result = crate::text::words();
     let zeros = decimal.bytes().take_while(|&b| b == b'0').count();
     for _ in 0..zeros {
         if !result.is_empty() {
@@ -244,12 +244,12 @@ fn decimal_part_to_words(decimal: &str) -> String {
 pub fn to_cardinal<'a>(value: impl Into<Number<'a>>) -> Result<String> {
     let number = parse_cardinal(&value.into())?;
 
-    let mut result = String::new();
+    // The words become the result; a sign, when present, is put in front.
+    let mut result = integer_to_words(&number.integer);
     if number.negative {
-        result.push_str(NEGATIVE);
-        result.push(' ');
+        result.insert(0, ' ');
+        result.insert_str(0, NEGATIVE);
     }
-    result.push_str(&integer_to_words(&number.integer));
     if let Some(fraction) = &number.fraction {
         result.push(' ');
         result.push_str(DECIMAL_SEP);
@@ -272,7 +272,7 @@ fn integer_to_ordinal(n: &BigUint) -> String {
         }
     }
     // For 10+, add -م suffix to cardinal
-    format!("{}{ORDINAL_SUFFIX}", integer_to_words(n))
+    cat!(integer_to_words(n), ORDINAL_SUFFIX)
 }
 
 /// Spells a positive integer as a Persian ordinal.
@@ -345,12 +345,12 @@ pub fn to_currency_with<'a>(
     CURRENCY_MAX.check(&money.major, None)?;
     assert_minor_unit(money.minor, options.currency)?;
 
-    let mut result = String::new();
+    // The words become the result; a sign, when present, is put in front.
+    let mut result = integer_to_words(&money.major);
     if money.negative {
-        result.push_str(NEGATIVE);
-        result.push(' ');
+        result.insert(0, ' ');
+        result.insert_str(0, NEGATIVE);
     }
-    result.push_str(&integer_to_words(&money.major));
     result.push(' ');
     result.push_str(words.major_at(0));
     Ok(result)

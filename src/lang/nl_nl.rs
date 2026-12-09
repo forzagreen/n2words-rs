@@ -118,7 +118,7 @@ fn build_segment(n: u32, with_and: bool) -> String {
     let hundreds = (n / 100) as usize;
     let tens_ones = (n % 100) as usize;
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
 
     // Hundreds
     if hundreds > 0 {
@@ -278,7 +278,7 @@ fn integer_to_words(n: &BigUint, options: Opts) -> String {
 fn build_large_number_words(n: &BigUint, include_optional_and: bool) -> String {
     let segments = split_groups(n, 1000);
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     let mut prev_was_scale = false;
 
     for (i, &segment) in segments.iter().enumerate().rev() {
@@ -332,7 +332,7 @@ fn build_large_number_words(n: &BigUint, include_optional_and: bool) -> String {
 /// Converts decimal digits to Dutch words: each leading zero as "nul", then
 /// the rest as one number (without hundred pairing).
 fn decimal_part_to_words(fraction: &str, options: Opts) -> String {
-    let mut result = String::new();
+    let mut result = crate::text::words();
 
     // Handle leading zeros
     let digits = fraction.trim_start_matches('0');
@@ -420,7 +420,7 @@ pub fn to_cardinal_with<'a>(
         no_hundred_pairing: options.no_hundred_pairing,
     };
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     if number.negative {
         result.push_str(NEGATIVE);
         result.push(' ');
@@ -482,7 +482,7 @@ fn build_ordinal_segment(n: u32) -> String {
     }
 
     // Hundreds: need to build prefix + ordinal suffix
-    let mut result = String::new();
+    let mut result = crate::text::words();
     if hundreds > 1 {
         result.push_str(ONES[hundreds]);
     }
@@ -512,7 +512,7 @@ fn build_large_ordinal(n: &BigUint) -> String {
     // Find the lowest non-zero segment
     let lowest_non_zero = segments.iter().position(|&s| s != 0).unwrap_or(0);
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
 
     for (i, &segment) in segments.iter().enumerate().rev() {
         if segment == 0 {
@@ -668,10 +668,10 @@ pub fn to_currency_with<'a>(
     let has_minor = money.minor > 0;
 
     if !has_major && !has_minor {
-        return Ok(format!("{ZERO} {}", words.major_at(0)));
+        return Ok(cat!(ZERO, " ", words.major_at(0)));
     }
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     if money.negative {
         result.push_str(NEGATIVE);
         result.push(' ');

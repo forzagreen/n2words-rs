@@ -111,9 +111,9 @@ fn build_segment(n: u32) -> String {
     // Hundreds: seratus (100) or N ratus (200-900)
     if hundreds_digit > 0 {
         if hundreds_digit == 1 {
-            parts.push(format!("se{HUNDRED_WORD}"));
+            parts.push(cat!("se", HUNDRED_WORD));
         } else {
-            parts.push(format!("{} {HUNDRED_WORD}", ONES[hundreds_digit]));
+            parts.push(cat!(ONES[hundreds_digit], " ", HUNDRED_WORD));
         }
     }
 
@@ -129,7 +129,7 @@ fn build_segment(n: u32) -> String {
     } else if ones_digit == 0 {
         parts.push(TENS[tens_digit].to_string());
     } else {
-        parts.push(format!("{} {}", TENS[tens_digit], ONES[ones_digit]));
+        parts.push(cat!(TENS[tens_digit], " ", ONES[ones_digit]));
     }
 
     parts.join(" ")
@@ -155,9 +155,9 @@ fn integer_to_words(n: &BigUint) -> String {
             let remainder = (small % 1000) as u32;
 
             let mut result = if thousands == 1 {
-                format!("se{THOUSAND_WORD}")
+                cat!("se", THOUSAND_WORD)
             } else {
-                format!("{} {THOUSAND_WORD}", build_segment(thousands))
+                cat!(build_segment(thousands), " ", THOUSAND_WORD)
             };
 
             if remainder > 0 {
@@ -186,14 +186,14 @@ fn build_large_number_words(n: &BigUint) -> String {
             parts.push(build_segment(segment));
         } else if scale_index == 1 {
             if segment == 1 {
-                parts.push(format!("se{THOUSAND_WORD}"));
+                parts.push(cat!("se", THOUSAND_WORD));
             } else {
-                parts.push(format!("{} {THOUSAND_WORD}", build_segment(segment)));
+                parts.push(cat!(build_segment(segment), " ", THOUSAND_WORD));
             }
         } else {
             // Indonesian: "satu juta" not "sejuta"
             let scale_word = SCALE_WORDS[scale_index - 2];
-            parts.push(format!("{} {scale_word}", build_segment(segment)));
+            parts.push(cat!(build_segment(segment), " ", scale_word));
         }
     }
 
@@ -203,7 +203,7 @@ fn build_large_number_words(n: &BigUint) -> String {
 /// Words for the digits after the decimal point: leading zeros one by one,
 /// then the rest as a single number.
 fn decimal_part_to_words(decimal: &str) -> String {
-    let mut result = String::new();
+    let mut result = crate::text::words();
 
     let zeros = decimal.bytes().take_while(|&b| b == b'0').count();
     for _ in 0..zeros {
@@ -242,7 +242,7 @@ pub fn to_cardinal<'a>(value: impl Into<Number<'a>>) -> Result<String> {
     let number = parse_cardinal(&value.into())?;
     CARDINAL_MAX.check(&number.integer, number.fraction.as_deref())?;
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
 
     if number.negative {
         result.push_str(NEGATIVE);
@@ -276,7 +276,7 @@ fn integer_to_ordinal(n: &BigUint) -> String {
     }
 
     // All others: "ke" + cardinal (no hyphen in Indonesian)
-    format!("{ORDINAL_PREFIX}{}", integer_to_words(n))
+    cat!(ORDINAL_PREFIX, integer_to_words(n))
 }
 
 /// Spells a positive integer as an Indonesian ordinal.
@@ -353,7 +353,7 @@ pub fn to_currency_with<'a>(
     // only the major amount is ever spelled.
     assert_minor_unit(money.minor, options.currency)?;
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     if money.negative {
         result.push_str(NEGATIVE);
         result.push(' ');

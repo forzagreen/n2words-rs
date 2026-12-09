@@ -147,13 +147,13 @@ fn tens_to_cardinal(n: u32) -> String {
     if units == 0 {
         return TENS[tens].to_string();
     }
-    format!("{}{}", TENS[tens], small_to_words(units, ZERO))
+    cat!(TENS[tens], small_to_words(units, ZERO))
 }
 
 /// Words for an integer under 1000.
 fn hundreds_to_cardinal(n: u32) -> String {
     let hundreds = n / 100;
-    let mut prefix = String::new();
+    let mut prefix = crate::text::words();
     if hundreds != 1 {
         prefix.push_str(&small_to_words(hundreds, ""));
     }
@@ -165,7 +165,7 @@ fn hundreds_to_cardinal(n: u32) -> String {
 /// Words for an integer under one million.
 fn thousands_to_cardinal(n: u32) -> String {
     let thousands = n / 1000;
-    let mut prefix = String::new();
+    let mut prefix = crate::text::words();
     if thousands != 1 {
         prefix.push_str(&small_to_words(thousands, ""));
     }
@@ -242,7 +242,7 @@ fn integer_to_words(n: &BigUint) -> String {
 /// Words for the digits after the decimal point: leading zeros one by one,
 /// then the rest as a single number.
 fn decimal_part_to_words(decimal: &str) -> String {
-    let mut result = String::new();
+    let mut result = crate::text::words();
     let zeros = decimal.bytes().take_while(|&b| b == b'0').count();
     for _ in 0..zeros {
         if !result.is_empty() {
@@ -279,12 +279,12 @@ pub fn to_cardinal<'a>(value: impl Into<Number<'a>>) -> Result<String> {
     // Unbounded, so this never fails; kept so the form reads like the others.
     CARDINAL_MAX.check(&number.integer, number.fraction.as_deref())?;
 
-    let mut result = String::new();
+    // The words become the result; a sign, when present, is put in front.
+    let mut result = integer_to_words(&number.integer);
     if number.negative {
-        result.push_str(NEGATIVE);
-        result.push(' ');
+        result.insert(0, ' ');
+        result.insert_str(0, NEGATIVE);
     }
-    result.push_str(&integer_to_words(&number.integer));
     if let Some(fraction) = &number.fraction {
         result.push(' ');
         result.push_str(DECIMAL_SEP);
@@ -421,7 +421,7 @@ pub fn to_currency_with<'a>(
     CURRENCY_MAX.check(&money.major, None)?;
     assert_minor_unit(money.minor, options.currency)?;
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     if money.negative {
         result.push_str(NEGATIVE);
         result.push(' ');

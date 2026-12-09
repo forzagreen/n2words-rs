@@ -49,6 +49,10 @@ use num_bigint::BigUint;
 use num_traits::{ToPrimitive, Zero};
 use std::borrow::Cow;
 
+/// One conjunct of a number: a fixed word, borrowed, or one assembled for
+/// this value.
+type Part = Cow<'static, str>;
+
 // ============================================================================
 // Vocabulary
 // ============================================================================
@@ -280,9 +284,9 @@ fn scale_noun(level: usize) -> Noun {
     let singular = SCALES[level];
     Noun {
         singular,
-        dual: Cow::Owned(format!("{singular}ان")),
+        dual: Cow::Owned(cat!(singular, "ان")),
         plural: SCALE_PLURALS[level],
-        tamyiz: Cow::Owned(format!("{singular}اً")),
+        tamyiz: Cow::Owned(cat!(singular, "اً")),
         gender: Gender::Masculine,
         counts_with_one: false,
     }
@@ -316,7 +320,7 @@ fn inflect_dual(dual: &str, case: Case) -> String {
     if case == Case::Nominative {
         dual.to_string()
     } else {
-        format!("{}ين", drop_last(dual, 2))
+        cat!(drop_last(dual, 2), "ين")
     }
 }
 
@@ -324,7 +328,7 @@ fn inflect_dual(dual: &str, case: Case) -> String {
 /// nominative and ـي otherwise ("ألفا ريال", "ألفي ريال").
 fn construct_dual(dual: &str, case: Case) -> String {
     let ending = if case == Case::Nominative { "ا" } else { "ي" };
-    format!("{}{ending}", drop_last(dual, 2))
+    cat!(drop_last(dual, 2), ending)
 }
 
 /// The noun counted by one: "ريال واحد" for a currency, the bare "ألف" for a
@@ -337,7 +341,7 @@ fn noun_for_one(noun: &Noun) -> String {
         Gender::Feminine => ONES_FEM[1],
         Gender::Masculine => ONES_MASC[1],
     };
-    format!("{} {one}", noun.singular)
+    cat!(noun.singular, " ", one)
 }
 
 // ============================================================================
@@ -347,7 +351,7 @@ fn noun_for_one(noun: &Noun) -> String {
 /// Render 1–99 as conjuncts (joined later with و): ["خمسة"], ["خمسة", "عشرون"],
 /// ["أحد عشر"]. The gender is the counted noun's; the tables carry polarity.
 /// `construct` says whether 3–10 heads a genitive plural (ثماني هللات).
-fn tens_and_ones(r: u32, gender: Gender, style: Style, construct: bool) -> Vec<String> {
+fn tens_and_ones(r: u32, gender: Gender, style: Style, construct: bool) -> Vec<Part> {
     let case = style.case;
     let feminine = gender == Gender::Feminine;
     let ones: &[&str; 20] = if feminine { &ONES_FEM } else { &ONES_MASC };
@@ -358,62 +362,58 @@ fn tens_and_ones(r: u32, gender: Gender, style: Style, construct: bool) -> Vec<S
         // first half of 12: اثنا عشر / اثني عشر) and the defective feminine 8;
         // 11 and 13–19 are indeclinable compounds.
         if r == 2 {
-            return vec![inflect_dual(ones[2], case)];
+            return vec![inflect_dual(ones[2], case).into()];
         }
         if r == 12 {
-            return vec![format!(
-                "{} {}",
-                construct_dual(ones[2], case),
-                teen_ten(gender)
-            )];
+            return vec![cat!(construct_dual(ones[2], case), " ", teen_ten(gender)).into()];
         }
         if r == 8 && feminine && (construct || case == Case::Accusative) {
-            return vec![EIGHT_FEM_CONSTRUCT.to_string()];
+            return vec![Cow::Borrowed(EIGHT_FEM_CONSTRUCT)];
         }
-        return vec![ones[r as usize].to_string()];
+        return vec![Cow::Borrowed(ones[r as usize])];
     }
 
-    let tens_word = format!("{}{}", TENS_STEM[(r / 10) as usize], tens_ending(case));
+    let tens_word = cat!(TENS_STEM[(r / 10) as usize], tens_ending(case));
     if unit == 0 {
-        return vec![tens_word];
+        return vec![tens_word.into()];
     }
 
-    let unit_word = if unit == 1 {
-        one_in_compound(gender).to_string()
+    let unit_word: Part = if unit == 1 {
+        Cow::Borrowed(one_in_compound(gender))
     } else if unit == 2 {
-        inflect_dual(ones[2], case)
+        inflect_dual(ones[2], case).into()
     } else if unit == 8 && feminine && case == Case::Accusative {
-        EIGHT_FEM_CONSTRUCT.to_string()
+        Cow::Borrowed(EIGHT_FEM_CONSTRUCT)
     } else {
-        ones[unit].to_string()
+        Cow::Borrowed(ones[unit])
     };
-    vec![unit_word, tens_word]
+    vec![unit_word, tens_word.into()]
 }
 
 /// The hundreds word of a group: the hundred itself, its dual (or the dual's
 /// construct form when it heads the following noun: "مئتا ألف"), or one of
 /// the fused 300–900 — all in the spelling in force. `h` is the hundreds
 /// digit, 1–9; `construct` says whether the word directly heads its noun.
-fn hundreds_word(h: u32, style: Style, construct: bool) -> String {
+fn hundreds_word(h: u32, style: Style, construct: bool) -> Part {
     let hundred = style.hundred.as_str();
     if h == 1 {
-        return hundred.to_string();
+        return Cow::Borrowed(hundred);
     }
     if h != 2 {
-        return format!("{}{hundred}", HUNDREDS_UNIT[h as usize]);
+        return cat!(HUNDREDS_UNIT[h as usize], hundred).into();
     }
     // The dual replaces the ة: مئة → مئتان, مائة → مائتان.
-    let dual = format!("{}تان", drop_last(hundred, 1));
+    let dual = cat!(drop_last(hundred, 1), "تان");
     if construct {
-        construct_dual(&dual, style.case)
+        construct_dual(&dual, style.case).into()
     } else {
-        inflect_dual(&dual, style.case)
+        inflect_dual(&dual, style.case).into()
     }
 }
 
 /// Render a bare 1–999 with no noun attached (the units group of a plain
 /// cardinal).
-fn group_words(g: u32, gender: Gender, style: Style) -> Vec<String> {
+fn group_words(g: u32, gender: Gender, style: Style) -> Vec<Part> {
     let h = g / 100;
     let r = g % 100;
     let mut parts = if h > 0 {
@@ -431,17 +431,17 @@ fn group_words(g: u32, gender: Gender, style: Style) -> Vec<String> {
 /// governs. When `construct` is set the noun is itself the head of a following
 /// genitive (a scale word before a currency unit), so it takes its construct
 /// forms: the dual drops its ن and the tamyīz loses its tanwīn.
-fn group_with_noun(g: u32, noun: &Noun, style: Style, construct: bool) -> Vec<String> {
+fn group_with_noun(g: u32, noun: &Noun, style: Style, construct: bool) -> Vec<Part> {
     let h = g / 100;
     let r = g % 100;
-    let dual = if construct {
-        construct_dual(&noun.dual, style.case)
+    let dual: Part = if construct {
+        construct_dual(&noun.dual, style.case).into()
     } else {
-        inflect_dual(&noun.dual, style.case)
+        inflect_dual(&noun.dual, style.case).into()
     };
 
     if g == 1 {
-        return vec![noun_for_one(noun)];
+        return vec![noun_for_one(noun).into()];
     }
     if g == 2 {
         return vec![dual];
@@ -450,16 +450,16 @@ fn group_with_noun(g: u32, noun: &Noun, style: Style, construct: bool) -> Vec<St
     // Exact hundreds, and hundreds followed by 1 or 2: the hundreds word heads
     // the noun in the singular ("مئة ريال"), and a trailing one or two repeats
     // the noun rather than fronting a bare numeral ("مئة ريال وريال واحد").
-    let hundreds_of_noun = if h > 0 {
-        format!("{} {}", hundreds_word(h, style, true), noun.singular)
+    let hundreds_of_noun: Part = if h > 0 {
+        cat!(hundreds_word(h, style, true), " ", noun.singular).into()
     } else {
-        String::new()
+        Cow::Borrowed("")
     };
     if r == 0 {
         return vec![hundreds_of_noun];
     }
     if h > 0 && r == 1 {
-        return vec![hundreds_of_noun, noun_for_one(noun)];
+        return vec![hundreds_of_noun, noun_for_one(noun).into()];
     }
     if h > 0 && r == 2 {
         return vec![hundreds_of_noun, dual];
@@ -481,6 +481,7 @@ fn group_with_noun(g: u32, noun: &Noun, style: Style, construct: bool) -> Vec<St
     };
     parts.extend(tens_and_ones(r, noun.gender, style, r <= 10));
     if let Some(last) = parts.last_mut() {
+        let last = last.to_mut();
         last.push(' ');
         last.push_str(noun_form);
     }
@@ -497,7 +498,7 @@ fn integer_to_conjuncts(
     gender: Gender,
     style: Style,
     noun: Option<&Noun>,
-) -> Vec<String> {
+) -> Vec<Part> {
     let groups = split_groups(n, 1000);
 
     // Which group's scale word directly heads the noun: normally the lowest
@@ -523,9 +524,9 @@ fn integer_to_conjuncts(
             match noun {
                 None => parts.extend(group_words(g, gender, style)),
                 Some(noun) if units_repeat_noun => parts.push(if g == 1 {
-                    noun_for_one(noun)
+                    noun_for_one(noun).into()
                 } else {
-                    inflect_dual(&noun.dual, style.case)
+                    inflect_dual(&noun.dual, style.case).into()
                 }),
                 Some(noun) => parts.extend(group_with_noun(g, noun, style, false)),
             }
@@ -534,6 +535,7 @@ fn integer_to_conjuncts(
         let heads = head_level == Some(level);
         parts.extend(group_with_noun(g, &scale_noun(level), style, heads));
         if let (true, Some(noun), Some(last)) = (heads, noun, parts.last_mut()) {
+            let last = last.to_mut();
             last.push(' ');
             last.push_str(noun.singular);
         }
@@ -542,8 +544,16 @@ fn integer_to_conjuncts(
 }
 
 /// Join conjuncts with و, which attaches to the following word: "مئة وخمسة".
-fn join_conjuncts(parts: &[String]) -> String {
-    parts.join(&format!(" {AND}"))
+fn join_conjuncts<S: AsRef<str>>(parts: &[S]) -> String {
+    let mut out = crate::text::words();
+    for (i, part) in parts.iter().enumerate() {
+        if i > 0 {
+            out.push(' ');
+            out.push_str(AND);
+        }
+        out.push_str(part.as_ref());
+    }
+    out
 }
 
 /// Convert a non-negative integer to Arabic words.
@@ -680,18 +690,14 @@ fn small_ordinal(r: u32, gender: Gender, case: Case, compound: bool) -> String {
         .to_string();
     }
     if r < 20 {
-        return format!("{unit_word} {}", teen_ten(gender));
+        return cat!(unit_word, " ", teen_ten(gender));
     }
 
-    let tens_word = format!(
-        "{DEFINITE}{}{}",
-        TENS_STEM[(r / 10) as usize],
-        tens_ending(case)
-    );
+    let tens_word = cat!(DEFINITE, TENS_STEM[(r / 10) as usize], tens_ending(case));
     if unit == 0 {
         tens_word
     } else {
-        format!("{unit_word} {AND}{tens_word}")
+        cat!(unit_word, " ", AND, tens_word)
     }
 }
 
@@ -700,7 +706,7 @@ fn small_ordinal(r: u32, gender: Gender, case: Case, compound: bool) -> String {
 fn definite_cardinal(n: &BigUint, style: Style) -> String {
     let parts: Vec<String> = integer_to_conjuncts(n, Gender::Masculine, style, None)
         .into_iter()
-        .map(|part| format!("{DEFINITE}{part}"))
+        .map(|part| cat!(DEFINITE, part))
         .collect();
     join_conjuncts(&parts)
 }
@@ -723,9 +729,11 @@ fn integer_to_ordinal(n: &BigUint, gender: Gender, style: Style) -> String {
         case: Case::Genitive,
         ..style
     };
-    format!(
-        "{} {AFTER} {}",
+    cat!(
         small_ordinal(r, gender, style.case, true),
+        " ",
+        AFTER,
+        " ",
         definite_cardinal(&base, genitive)
     )
 }
@@ -859,13 +867,13 @@ pub fn to_currency_with<'a>(
         hundred: options.hundred_spelling,
     };
 
-    let mut parts = Vec::new();
+    let mut parts: Vec<Part> = Vec::new();
     if !money.major.is_zero() || money.minor == 0 {
         // Every Arabic entry carries both genders; masculine is the fallback
         // a table row without one would get.
         let noun = currency_noun(words.major, words.major_gender.unwrap_or(Gender::Masculine));
         if money.major.is_zero() {
-            parts.push(format!("{ZERO} {}", noun.singular));
+            parts.push(cat!(ZERO, " ", noun.singular).into());
         } else {
             parts.extend(integer_to_conjuncts(
                 &money.major,
@@ -893,7 +901,7 @@ pub fn to_currency_with<'a>(
 
     let words = join_conjuncts(&parts);
     Ok(if money.negative {
-        format!("{NEGATIVE} {words}")
+        cat!(NEGATIVE, " ", words)
     } else {
         words
     })

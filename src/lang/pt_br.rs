@@ -215,7 +215,7 @@ fn build_segment(n: u32) -> Segment {
     let tens = ((n / 10) % 10) as usize;
     let hundreds = (n / 100) as usize;
 
-    let mut word = String::new();
+    let mut word = crate::text::words();
 
     // Hundreds
     if hundreds > 0 {
@@ -229,7 +229,7 @@ fn build_segment(n: u32) -> Segment {
     } else if tens >= 2 {
         if ones > 0 {
             // Tens + ones with "e": "vinte e um"
-            format!("{} e {}", TENS[tens], ONES[ones])
+            cat!(TENS[tens], " e ", ONES[ones])
         } else {
             TENS[tens].to_string()
         }
@@ -279,7 +279,7 @@ fn integer_to_words(n: &BigUint) -> String {
             let mut result = if thousands == 1 {
                 THOUSAND.to_string()
             } else {
-                format!("{} {THOUSAND}", build_segment(thousands).word)
+                cat!(build_segment(thousands).word, " ", THOUSAND)
             };
 
             if remainder > 0 {
@@ -301,7 +301,7 @@ fn build_large_number_words(n: &BigUint) -> String {
     let segments = split_groups(n, 1000);
     let first_non_zero = segments.iter().position(|&s| s != 0).unwrap_or(0);
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     let mut prev_was_scale = false;
 
     for (i, &segment) in segments.iter().enumerate().rev() {
@@ -354,7 +354,7 @@ fn build_large_number_words(n: &BigUint) -> String {
 /// Words for the digits after the decimal point: leading zeros one by one,
 /// then the rest as a single number.
 fn decimal_part_to_words(decimal: &str) -> String {
-    let mut result = String::new();
+    let mut result = crate::text::words();
     let zeros = decimal.bytes().take_while(|&b| b == b'0').count();
     for _ in 0..zeros {
         if !result.is_empty() {
@@ -392,12 +392,12 @@ pub fn to_cardinal<'a>(value: impl Into<Number<'a>>) -> Result<String> {
     // via the scale builder, so both must clear the ceiling.
     CARDINAL_MAX.check(&number.integer, number.fraction.as_deref())?;
 
-    let mut result = String::new();
+    // The words become the result; a sign, when present, is put in front.
+    let mut result = integer_to_words(&number.integer);
     if number.negative {
-        result.push_str(NEGATIVE);
-        result.push(' ');
+        result.insert(0, ' ');
+        result.insert_str(0, NEGATIVE);
     }
-    result.push_str(&integer_to_words(&number.integer));
     if let Some(fraction) = &number.fraction {
         result.push(' ');
         result.push_str(DECIMAL_SEP);
@@ -459,13 +459,13 @@ fn build_large_ordinal(n: &BigUint) -> String {
         return if first == 1 {
             SCALE_ORDINAL[top].to_string()
         } else {
-            format!("{} {}", build_ordinal_segment(first), SCALE_ORDINAL[top])
+            cat!(build_ordinal_segment(first), " ", SCALE_ORDINAL[top])
         };
     }
 
     let mut result = SCALE_ORDINAL[top].to_string();
     if first != 1 {
-        result = format!("{} {result}", build_segment(first).word);
+        result = cat!(build_segment(first).word, " ", result);
     }
 
     // Segments below `lowest` are zero and skipped like any other.
@@ -585,10 +585,10 @@ pub fn to_currency_with<'a>(
     let has_minor = money.minor > 0;
 
     if !has_major && !has_minor {
-        return Ok(format!("{ZERO} {}", words.major_at(1)));
+        return Ok(cat!(ZERO, " ", words.major_at(1)));
     }
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     if money.negative {
         result.push_str(NEGATIVE);
         result.push(' ');

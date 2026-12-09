@@ -106,7 +106,7 @@ fn integer_to_words(n: &BigUint, feminine: bool, before_noun: bool) -> String {
     // Callers guard the magnitude (CARDINAL_MAX) so the scale index stays in range.
     let segments = split_groups(n, 1000);
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
 
     for (i, &segment) in segments.iter().enumerate().rev() {
         if segment == 0 {
@@ -150,7 +150,7 @@ fn integer_to_words(n: &BigUint, feminine: bool, before_noun: bool) -> String {
 /// Words for the digits after the decimal point: leading zeros one by one,
 /// then the rest as a single number.
 fn decimal_part_to_words(decimal: &str, feminine: bool) -> String {
-    let mut result = String::new();
+    let mut result = crate::text::words();
     let zeros = decimal.bytes().take_while(|&b| b == b'0').count();
     for _ in 0..zeros {
         if !result.is_empty() {
@@ -221,12 +221,12 @@ pub fn to_cardinal_with<'a>(
 
     let feminine = options.gender == Gender::Feminine;
 
-    let mut result = String::new();
+    // The words become the result; a sign, when present, is put in front.
+    let mut result = integer_to_words(&number.integer, feminine, false);
     if number.negative {
-        result.push_str(NEGATIVE);
-        result.push(' ');
+        result.insert(0, ' ');
+        result.insert_str(0, NEGATIVE);
     }
-    result.push_str(&integer_to_words(&number.integer, feminine, false));
     if let Some(fraction) = &number.fraction {
         result.push(' ');
         result.push_str(DECIMAL_SEP);
@@ -303,7 +303,7 @@ pub fn to_currency_with<'a>(
     let major_feminine = words.major_gender == Some(Gender::Feminine);
     let minor_feminine = words.minor_gender == Some(Gender::Feminine);
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     if money.negative {
         result.push_str(NEGATIVE);
         result.push(' ');

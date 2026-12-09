@@ -133,7 +133,7 @@ fn build_segment(n: u32) -> String {
     let tens = ((n / 10) % 10) as usize;
     let hundreds = (n / 100) as usize;
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
 
     // Hundreds
     if hundreds > 0 {
@@ -230,7 +230,7 @@ fn scale_word(scale_index: usize, plural: bool) -> String {
         (false, false) => "ilione",
         (false, true) => "ilioni",
     };
-    format!("{prefix}{suffix}")
+    cat!(prefix, suffix)
 }
 
 // ============================================================================
@@ -283,9 +283,9 @@ fn build_large_number_words(n: &BigUint) -> String {
         }
         if scale_index >= 2 {
             // Millions and above: "segment scaleWord"
-            parts.push(format!(
-                "{} {}",
+            parts.push(cat!(
                 build_segment_for_scale(segment),
+                " ",
                 scale_word(scale_index, segment != 1)
             ));
         } else if scale_index == 1 {
@@ -321,7 +321,7 @@ fn join_parts_with_connector(parts: &[String]) -> String {
 /// Words for the digits after the decimal point: leading zeros one by one,
 /// then the rest as a single number.
 fn decimal_part_to_words(decimal: &str) -> String {
-    let mut result = String::new();
+    let mut result = crate::text::words();
 
     // Leading zeros
     let zeros = decimal.bytes().take_while(|&b| b == b'0').count();
@@ -365,7 +365,7 @@ pub fn to_cardinal<'a>(value: impl Into<Number<'a>>) -> Result<String> {
     // via the scale builder, so both must clear the ceiling.
     CARDINAL_MAX.check(&number.integer, number.fraction.as_deref())?;
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     if number.negative {
         result.push_str(NEGATIVE);
         result.push(' ');
@@ -392,23 +392,23 @@ pub fn to_cardinal<'a>(value: impl Into<Number<'a>>) -> Result<String> {
 fn cardinal_to_ordinal(cardinal: &str) -> String {
     // Handle accented 'é' at end (tré → tre + esimo = treesimo)
     if let Some(stem) = cardinal.strip_suffix('é') {
-        return format!("{stem}e{ORDINAL_SUFFIX}");
+        return cat!(stem, "e", ORDINAL_SUFFIX);
     }
 
     // "sei" keeps its final vowel: ventisei → ventiseiesimo
     if cardinal.ends_with("sei") {
-        return format!("{cardinal}{ORDINAL_SUFFIX}");
+        return cat!(cardinal, ORDINAL_SUFFIX);
     }
 
     // Handle "mila" ending (duemila → duemillesimo, not duemilesimo)
     // The ordinal of thousand is "millesimo" (from mille), not "milesimo"
     if let Some(stem) = cardinal.strip_suffix("mila") {
-        return format!("{stem}mill{ORDINAL_SUFFIX}");
+        return cat!(stem, "mill", ORDINAL_SUFFIX);
     }
 
     // Handle "mille" ending (mille → millesimo)
     if let Some(stem) = cardinal.strip_suffix("mille") {
-        return format!("{stem}mill{ORDINAL_SUFFIX}");
+        return cat!(stem, "mill", ORDINAL_SUFFIX);
     }
 
     // Drop final regular vowel before adding -esimo
@@ -417,11 +417,11 @@ fn cardinal_to_ordinal(cardinal: &str) -> String {
         .next_back()
         .is_some_and(|last| "aeiouàèìòù".contains(last))
     {
-        return format!("{}{ORDINAL_SUFFIX}", chars.as_str());
+        return cat!(chars.as_str(), ORDINAL_SUFFIX);
     }
 
     // If it doesn't end in a vowel, just add the suffix
-    format!("{cardinal}{ORDINAL_SUFFIX}")
+    cat!(cardinal, ORDINAL_SUFFIX)
 }
 
 /// Converts a positive integer to Italian ordinal words (masculine form).
@@ -463,12 +463,12 @@ fn build_scale_ordinal(n: &BigUint) -> String {
     // milione → milion-esimo, miliardo → miliard-esimo
     let mut scale = scale_word(scale_index, false);
     scale.pop();
-    let ordinal = format!("{multiplier}{scale}{ORDINAL_SUFFIX}");
+    let ordinal = cat!(multiplier, scale, ORDINAL_SUFFIX);
 
     if higher.is_zero() {
         ordinal
     } else {
-        format!("{} {ordinal}", integer_to_words(&higher))
+        cat!(integer_to_words(&higher), " ", ordinal)
     }
 }
 
@@ -556,7 +556,7 @@ pub fn to_currency_with<'a>(
     CURRENCY_MAX.check(&money.major, None)?;
     assert_minor_unit(money.minor, options.currency)?;
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     if money.negative {
         result.push_str(NEGATIVE);
         result.push(' ');

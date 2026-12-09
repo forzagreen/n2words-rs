@@ -20,6 +20,7 @@ cargo clippy --all-targets -- -D warnings      # lint, as CI runs it
 cargo fmt                                      # format
 cargo run --example generate_languages_md      # regenerate LANGUAGES.md after changing a language
 cargo run -- 42 -l en                          # the CLI from source
+node benches/compare.mjs --charts              # benchmark against the JavaScript library, redraw docs/assets (see docs/benchmarks.md)
 ```
 
 ## Pull requests

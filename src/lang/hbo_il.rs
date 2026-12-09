@@ -272,11 +272,11 @@ fn build_scale_segment(n: u32, and_word: &str, v: &Vocab) -> String {
     let tens = ((n / 10) % 10) as usize;
     let hundreds = (n / 100) as usize;
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     if hundreds > 0 {
         result.push_str(v.hundreds[hundreds]);
     }
-    let joiner = format!(" {and_word}");
+    let joiner = cat!(" ", and_word);
     if tens == 1 {
         // Teens (10-19)
         append(&mut result, &joiner, v.teens[ones]);
@@ -303,7 +303,7 @@ fn build_units_segment(n: u32, and_word: &str, v: &Vocab) -> String {
     let tens = ((n / 10) % 10) as usize;
     let hundreds = (n / 100) as usize;
 
-    let mut result = String::new();
+    let mut result = crate::text::words();
     if hundreds > 0 {
         result.push_str(v.hundreds[hundreds]);
     }
@@ -317,7 +317,7 @@ fn build_units_segment(n: u32, and_word: &str, v: &Vocab) -> String {
         }
         // Ones: the conjunction goes only here
         if ones > 0 {
-            append(&mut result, &format!(" {and_word}"), v.ones[ones]);
+            append(&mut result, &cat!(" ", and_word), v.ones[ones]);
         }
     }
     result
@@ -340,7 +340,7 @@ fn integer_to_words(n: &BigUint, gender: Gender, and_word: &str) -> String {
     }
 
     let segments = split_groups(n, 1000);
-    let mut result = String::new();
+    let mut result = crate::text::words();
     for (i, &segment) in segments.iter().enumerate().rev() {
         if segment == 0 {
             continue;
@@ -390,7 +390,7 @@ fn integer_to_words(n: &BigUint, gender: Gender, and_word: &str) -> String {
 /// Words for the digits after the decimal point, read digit by digit.
 fn decimal_part_to_words(decimal: &str, gender: Gender) -> String {
     let ones = &vocab(gender).ones;
-    let mut result = String::new();
+    let mut result = crate::text::words();
     for digit in decimal.chars() {
         let d = digit.to_digit(10).unwrap_or(0) as usize;
         append(&mut result, " ", if d == 0 { ZERO } else { ones[d] });
@@ -448,16 +448,12 @@ pub fn to_cardinal_with<'a>(
     // The fraction is read digit by digit, so only the integer part has a ceiling.
     CARDINAL_MAX.check(&number.integer, None)?;
 
-    let mut result = String::new();
+    // The words become the result; a sign, when present, is put in front.
+    let mut result = integer_to_words(&number.integer, options.gender, &options.and_word);
     if number.negative {
-        result.push_str(NEGATIVE);
-        result.push(' ');
+        result.insert(0, ' ');
+        result.insert_str(0, NEGATIVE);
     }
-    result.push_str(&integer_to_words(
-        &number.integer,
-        options.gender,
-        &options.and_word,
-    ));
     if let Some(fraction) = &number.fraction {
         result.push(' ');
         result.push_str(DECIMAL_SEP);
@@ -491,7 +487,7 @@ fn build_ordinal_tens_ones(n: u32) -> String {
     } else {
         ORDINAL_ONES[ones]
     };
-    format!("{} ו{last}", ORDINAL_TENS[tens])
+    cat!(ORDINAL_TENS[tens], " ו", last)
 }
 
 /// Ordinal words for a positive integer below `10^9`: cardinal (masculine)
@@ -512,11 +508,7 @@ fn integer_to_ordinal(n: u64) -> String {
         if remainder == 0 {
             return ORDINAL_HUNDRED.to_string();
         }
-        return format!(
-            "{} {}",
-            HUNDREDS[hundreds],
-            build_ordinal_tens_ones(remainder)
-        );
+        return cat!(HUNDREDS[hundreds], " ", build_ordinal_tens_ones(remainder));
     }
     if n < 1_000_000 {
         let thousands = (n / 1000) as u32;
@@ -525,9 +517,9 @@ fn integer_to_ordinal(n: u64) -> String {
         let mut result = if thousands <= 9 {
             THOUSANDS_MASC[thousands as usize].to_string()
         } else {
-            format!(
-                "{} {}",
+            cat!(
                 build_scale_segment(thousands, AND_WORD, &MASCULINE),
+                " ",
                 SCALE[1]
             )
         };
@@ -555,9 +547,9 @@ fn integer_to_ordinal(n: u64) -> String {
     let mut result = if millions == 1 {
         SCALE[2].to_string()
     } else {
-        format!(
-            "{} {}",
+        cat!(
             build_scale_segment(millions, AND_WORD, &MASCULINE),
+            " ",
             SCALE_PLURAL[2]
         )
     };
@@ -645,11 +637,11 @@ pub fn to_currency_with<'a>(
     // Shekels (masculine): the noun precedes "one", "two" takes the dual.
     if !money.major.is_zero() || money.minor == 0 {
         parts.push(match money.major.to_u64() {
-            Some(1) => format!("{} {}", words.major_at(0), ONES_MASC[1]),
-            Some(2) => format!("{} {}", ONES_MASC[2], words.major_at(1)),
-            _ => format!(
-                "{} {}",
+            Some(1) => cat!(words.major_at(0), " ", ONES_MASC[1]),
+            Some(2) => cat!(ONES_MASC[2], " ", words.major_at(1)),
+            _ => cat!(
                 integer_to_words(&money.major, Gender::Masculine, AND_WORD),
+                " ",
                 words.major_at(1)
             ),
         });
@@ -657,11 +649,11 @@ pub fn to_currency_with<'a>(
     // Gerah (feminine subunit)
     if money.minor > 0 {
         parts.push(if money.minor == 1 {
-            format!("{} {}", words.minor_at(0), ONES_FEM[1])
+            cat!(words.minor_at(0), " ", ONES_FEM[1])
         } else {
-            format!(
-                "{} {}",
+            cat!(
                 integer_to_words(&BigUint::from(money.minor), Gender::Feminine, AND_WORD),
+                " ",
                 words.minor_at(1)
             )
         });
