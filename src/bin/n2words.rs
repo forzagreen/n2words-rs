@@ -560,8 +560,9 @@ fn run(args: &[String]) -> Result<u8, UsageError> {
         let mut input = io::BufReader::with_capacity(64 * 1024, io::stdin().lock());
         let mut line = String::new();
         loop {
-            // About to wait for more input: hand over what is done so far.
-            if input.buffer().is_empty() {
+            // No whole line left buffered, so the next read may wait for more
+            // input: hand over what is done so far.
+            if !input.buffer().contains(&b'\n') {
                 out.flush().ok();
             }
             line.clear();

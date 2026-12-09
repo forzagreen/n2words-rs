@@ -88,10 +88,11 @@ change to any output:
   into one string allocated at its exact length.
 - **One buffer per result.** Builders start with room for a typical result
   instead of growing from empty, the cardinal result is built in the buffer
-  that spelled the number instead of being copied into a second one, and the
-  English, French and German segment builders append to the caller's buffer
-  instead of returning their own strings. Arabic keeps its fixed words
-  borrowed (`Cow`) instead of copying each one.
+  that spelled the number instead of being copied into a second one. The
+  English and German segment builders append to the caller's buffer instead of
+  returning their own strings, French builds each segment in one buffer
+  instead of joining a list, and Arabic keeps its fixed words borrowed (`Cow`)
+  instead of copying each one.
 - **A buffered CLI.** The CLI wrote each line straight to stdout. It now
   buffers its output and flushes whenever its input runs dry, so a million
   values take a few large writes, while a program that feeds it one value at a
