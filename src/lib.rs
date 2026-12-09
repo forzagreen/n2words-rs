@@ -79,7 +79,7 @@
 //! the repository for the full table, per-language options and ceilings.
 
 #![forbid(unsafe_code)]
-#![doc(html_root_url = "https://docs.rs/n2words/0.1.1")]
+#![doc(html_root_url = "https://docs.rs/n2words/0.1.2")]
 
 pub use num_bigint;
 

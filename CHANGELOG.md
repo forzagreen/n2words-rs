@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 [Conventional Commits](https://www.conventionalcommits.org/) with
 [git-cliff](https://git-cliff.org/) at release time.
 
+## [0.1.2](https://github.com/forzagreen/n2words-rs/releases/tag/v0.1.2) (2026-12-09)
+
+
+### Performance
+
+* spell numbers 2.3× faster than the JavaScript library ([#2](https://github.com/forzagreen/n2words-rs/pull/2)) ([3fe736a](https://github.com/forzagreen/n2words-rs/commit/3fe736ae1671fb459207aa63a6d40bfe5310f092))
+
 ## [0.1.1](https://github.com/forzagreen/n2words-rs/releases/tag/v0.1.1) (2026-11-08)
 
 
