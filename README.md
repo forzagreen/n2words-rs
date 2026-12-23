@@ -12,7 +12,9 @@ The Rust port of [n2words](https://github.com/forzagreen/n2words), the
 JavaScript library, with the same languages, the same words and the same
 contracts, adapted to Rust: typed per-language option structs, `Result`
 instead of exceptions, and `BigInt`-exact input through strings and
-[`num-bigint`](https://crates.io/crates/num-bigint).
+[`num-bigint`](https://crates.io/crates/num-bigint). There is a Python port too:
+[n2words-py](https://github.com/forzagreen/n2words-py)
+([PyPI](https://pypi.org/project/n2words/)).
 
 ## Why n2words?
 
