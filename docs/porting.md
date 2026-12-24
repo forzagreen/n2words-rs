@@ -4,13 +4,16 @@ This crate is a port of [forzagreen/n2words](https://github.com/forzagreen/n2wor
 (JavaScript). Each JS file `src/{code}.js` becomes one Rust module
 `src/lang/{module}.rs`, where `module` is the BCP 47 code lowercased with `-`
 replaced by `_` (`en-US` → `en_us`, `zh-Hans-CN` → `zh_hans_cn`). The module
-list and registry in `src/lang/mod.rs` are generated and already list every
-language; a language that is not ported yet is a **stub** (`LANGUAGE` with every
-form `None`). Porting means replacing the stub's contents.
+list and registry in `src/lang/mod.rs` are generated. A language added to the
+JavaScript library since the last run is missing from them until you run
+`node scripts/gen-lang-stubs.mjs <path-to-js-n2words-repo>`, which adds it as a
+**stub** (`LANGUAGE` with every form `None`). Porting means replacing the stub's
+contents.
 
-The test fixtures are already imported (`tests/fixtures/{code}.json`, from the
-JS `test/fixtures/{code}.js`), so a port is done when its fixtures pass and the
-generic gates in `tests/contracts.rs` pass.
+The test fixtures (`tests/fixtures/{code}.json`) are imported from the JS
+`test/fixtures/{code}.js` by
+`node scripts/import-fixtures.mjs <path-to-js-n2words-repo>`. A port is done when
+its fixtures pass and the generic gates in `tests/contracts.rs` pass.
 
 ## Reference ports
 
