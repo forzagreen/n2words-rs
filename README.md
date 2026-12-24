@@ -9,10 +9,12 @@
 **Numbers to words. 50 languages, 72 regional variants. Arbitrary precision.**
 
 The Rust port of [n2words](https://github.com/forzagreen/n2words), the
-JavaScript library, with the same languages, the same words and the same
-contracts, adapted to Rust: typed per-language option structs, `Result`
-instead of exceptions, and `BigInt`-exact input through strings and
-[`num-bigint`](https://crates.io/crates/num-bigint). There is a Python port too:
+JavaScript library, with the same contracts, adapted to Rust: typed
+per-language option structs, `Result` instead of exceptions, and
+`BigInt`-exact input through strings and
+[`num-bigint`](https://crates.io/crates/num-bigint). It aims for the same
+languages and the same words, but [can be behind](#relation-to-the-javascript-library).
+There is a Python port too:
 [n2words-py](https://github.com/forzagreen/n2words-py)
 ([PyPI](https://pypi.org/project/n2words/)).
 
@@ -225,13 +227,18 @@ Hindi, Japanese, Korean, Portuguese, Russian, Spanish, and many more.
 
 ## Relation to the JavaScript library
 
-Same languages, same test fixtures, same words. What changed is what Rust
-changes: `toCardinal(value, options?)` became `to_cardinal(value)` plus
+The goal is the same languages and the same words. New languages and
+corrections land in the JavaScript library first and are ported afterwards, so
+this crate can be behind; [LANGUAGES.md](LANGUAGES.md) lists what it supports
+today.
+
+What differs by design is what Rust changes:
+`toCardinal(value, options?)` became `to_cardinal(value)` plus
 `to_cardinal_with(value, &options)`; `TypeError`/`RangeError` became the
 `Error` enum; `cardinalMax` became `CARDINAL_MAX: Max`; option names are
 snake_case (`hundred_pairing`). The fixtures in `tests/fixtures` are imported
-from the JavaScript repository verbatim, so the two libraries are checked
-against the same expectations.
+from the JavaScript repository, so this crate is checked against the
+expectations the JavaScript library had at the last import.
 
 ## Contributing
 
